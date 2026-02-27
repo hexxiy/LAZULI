@@ -1,3 +1,10 @@
+---
+type: research
+tags: [eurorack, modular, forums, community, trends, marketing]
+related: [[2026-02-27-audio-research]], [[ideation]]
+date: 2026-02-27
+---
+
 # Social Media Trends in Modular Synthesis
 **Date:** 2026-02-27
 

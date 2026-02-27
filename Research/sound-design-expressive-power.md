@@ -1,3 +1,13 @@
+---
+type: literature_note
+tags: [book, sound-design, film, cinema, emotion, david-sonnenschein]
+related: [[sound-design-synthesis-books]], [[sacred-geometry-sound-consciousness]]
+date: 2026-02-27
+author: David Sonnenschein
+publisher: Michael Wiese Productions
+year: 2001
+---
+
 # Sound Design: The Expressive Power of Music, Voice and Sound Effects in Cinema
 **Book Summary**
 

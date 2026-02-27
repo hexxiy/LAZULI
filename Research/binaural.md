@@ -1,3 +1,10 @@
+---
+type: research
+tags: [binaural, spatial-audio, HRTF, audio, neural-audio]
+related: [[sound-design-synthesis-books]], [[cymatics-hans-jenny]]
+date: 2026-02-27
+---
+
 # Binaural Audio Research
 **Date:** 2026-02-27
 

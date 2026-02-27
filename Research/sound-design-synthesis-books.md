@@ -1,3 +1,10 @@
+---
+type: research
+tags: [books, sound-design, synthesis, synthesis-techniques, resources]
+related: [[sound-design-expressive-power]], [[binaural]]
+date: 2026-02-27
+---
+
 # Sound Design & Synthesis Books
 **Research Summary**
 

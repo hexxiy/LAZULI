@@ -1,3 +1,10 @@
+---
+type: project
+tags: [marketing, business, strategy, customer-acquisition, retention]
+related: [[ideation]]
+date: 2026-02-27
+---
+
 # Marketing Strategy Document
 **Date:** 2026-02-27
 

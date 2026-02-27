@@ -1,3 +1,13 @@
+---
+type: literature_note
+tags: [book, cymatics, sound, vibration, sacred-geometry, physics, hans-jenny]
+related: [[sacred-geometry-sound-consciousness]], [[sound-design-synthesis-books]]
+date: 2026-02-27
+author: Hans Jenny
+publisher: MACROmedia Publishing
+year: 1967
+---
+
 # Cymatics: A Study of Wave Phenomena and Vibration
 **Book Summary**
 
@@ -173,6 +183,8 @@ Jenny concluded that vibration is the fundamental active force in nature — beh
 ---
 
 ## The Connection to Sacred Geometry
+
+> See also: [[sacred-geometry-sound-consciousness]] for broader context
 
 ### Pattern Recognition
 Jenny's cymatic patterns closely resemble:

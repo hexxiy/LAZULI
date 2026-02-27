@@ -1,3 +1,10 @@
+---
+type: research
+tags: [audio, synthesis, DDSP, neural-audio, RAVE, physical-modeling, granular, research]
+related: [[binaural]], [[ideation]], [[2026-02-27-social-media-trends]]
+date: 2026-02-27
+---
+
 # Audio Synthesis & Processing Research
 **Date:** 2026-02-27
 

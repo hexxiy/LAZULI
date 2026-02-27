@@ -1,3 +1,10 @@
+---
+type: research
+tags: [sacred-geometry, sound, consciousness, vibration, cymatics, healing]
+related: [[cymatics-hans-jenny]], [[sound-design-expressive-power]]
+date: 2026-02-27
+---
+
 # Sacred Geometry, Sound & Consciousness
 **Research Summary**
 

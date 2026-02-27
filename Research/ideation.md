@@ -1,3 +1,10 @@
+---
+type: project
+tags: [ideation, products, eurorack, neural-audio, business]
+related: [[2026-02-27-audio-research]], [[marketing]]
+date: 2026-02-27
+---
+
 # Product Ideation
 **Date:** 2026-02-27
 

@@ -4,21 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "f17538ba1ef08f5a",
+        "id": "7cec67068c18b497",
         "type": "tabs",
         "children": [
           {
-            "id": "ffa7a647da6cd90e",
+            "id": "e5dde3432cf69d59",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "Research/sound-design-synthesis-books.md",
-                "mode": "source",
-                "source": false
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "sound-design-synthesis-books"
+              "title": "New tab"
             }
           }
         ]
@@ -94,7 +90,6 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Research/2026-02-27-audio-research.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +99,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for 2026-02-27-audio-research"
+              "title": "Backlinks"
             }
           },
           {
@@ -183,19 +178,19 @@
       "bases:Create new base": false
     }
   },
-  "active": "ffa7a647da6cd90e",
+  "active": "e5dde3432cf69d59",
   "lastOpenFiles": [
+    "Research/sound-design-synthesis-books.md",
+    "Research/2026-02-27-social-media-trends.md",
     "Research/cymatics-hans-jenny.md",
     "Research/sacred-geometry-sound-consciousness.md",
     "Research/sound-design-expressive-power.md",
-    "Research/2026-02-27-social-media-trends.md",
     "marketing.md",
     "Research/marketing.md",
     "Research/ideation.md",
     "effects-of-noise-on-man.md",
     "Research/binaural.md",
     "Research/effects-of-noise-on-man.md",
-    "Research/sound-design-synthesis-books.md",
     "sound-design-synthesis-books.md",
     "binaural.md",
     "ideation.md",

@@ -1,3 +1,13 @@
+---
+type: literature_note
+tags: [book, psychoacoustics, noise, hearing, health, karl-kryter]
+related: [[sound-design-synthesis-books]], [[binaural]]
+date: 2026-02-27
+author: Karl D. Kryter
+publisher: Academic Press
+year: 1970
+---
+
 # The Effects of Noise on Man
 **Book Summary**
 
