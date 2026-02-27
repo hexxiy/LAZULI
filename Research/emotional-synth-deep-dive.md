@@ -53,19 +53,63 @@ Instead of samples, use [[2026-02-27-audio-research]] DDSP/RAVE-style neural syn
 - Endless variations on any "mood"
 - Smaller file size, more flexible
 
-### 2. The "Mood Dial" Concept - NIN Style
-What if it was even SIMPLER - inspired by the NIN interactive:
-- **One slider** between emotional dualities:
-  - Sad ↔ Happy
-  - Dark ↔ Light  
-  - Calm ↔ Aggressive
-  - Warm ↔ Cold
-- User picks the duality pair, then slides between them
-- That's it. One control after selecting the emotional axis.
+## The Simplified Concept - No Neural Required
 
-The AI engine maps slider position to synthesis parameters in real-time.
+Skip the DDSP/RAVE complexity. Make it a complete, self-contained instrument:
 
-### 3. The "Mood Dial" Concept
+### Core Features
+
+| Parameter | Description |
+|-----------|-------------|
+| **Sequencer** | Built-in pattern sequencer (not external) |
+| **Timbre** | Tone control (dark → bright, harsh → smooth) |
+| **Tempo** | Built-in BPM control |
+| **Scales** | Selectable musical scales |
+| **Mood/Duality** | Slider between emotional poles |
+
+### How It Works
+
+1. **Pick your duality axis** (e.g., Dark ↔ Light, Sad ↔ Happy, Calm ↔ Aggressive)
+2. **Slide to set the mood** — this affects:
+   - Note selection (scale degrees)
+   - Timbre (filter, waveforms)
+   - Rhythm (pattern intensity, note density)
+   - Effects (reverb, distortion)
+3. **Sequencer plays** — no need for external MIDI/notes
+4. **Adjust tempo** — sequencer speed
+
+### Under the Hood (Simple, Not Neural)
+
+- Standard subtractive synthesis
+- Algorithmic sequencer with probability/mutation
+- Filter/LFO modulation tied to mood slider
+- No AI, no samples, no training data
+
+### Target Users
+- Producers who want quick ideas
+- Live performers needing instant atmosphere
+- Beginners who want musical results immediately
+
+---
+
+## Differentiation vs. Competition
+
+| Product | Our Advantage |
+|---------|--------------|
+| **Toska** | Built-in sequencer, no samples needed |
+| **MOOD MKII** | Software (VST), simpler workflow |
+| **NIN experience** | Full instrument with scales/sequencer |
+| **Generic synths** | Emotional abstraction - play "mood" not notes |
+
+---
+
+## Product Name Ideas
+- **Moodgrid**
+- **Emotion Engine**
+- **Dual**
+- **Axis**
+- **Tension**
+- **Pulse**
 
 ### 3. CV/Modular Integration
 - Eurorack version with CV inputs for the mood parameters
