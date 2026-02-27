@@ -24,6 +24,16 @@ The user noted they've seen instruments like this. Let me map what's already in 
 | **Heartbreaker Synth** | VST | Character, Drive | Pre-made presets |
 | **Waves OneKnob** | Plugins | Single knob each | Effect processing |
 
+### Nine Inch Nails Interactive Experience
+*(User reference: Trent Reznor / NIN website)*
+
+An interactive experience on the Nine Inch Nails website (around the Year Zero era, ~2007) featured:
+- Emotions divided into **dualities** (pairs of opposites)
+- A **slider** to move between both emotional poles
+- Simple, intuitive interaction: drag to traverse the emotional space
+
+This is the simplest possible UI: one axis between two emotional states. Very influential concept for mood-based instruments.
+
 ---
 
 ## What These Products Have in Common
@@ -43,13 +53,19 @@ Instead of samples, use [[2026-02-27-audio-research]] DDSP/RAVE-style neural syn
 - Endless variations on any "mood"
 - Smaller file size, more flexible
 
-### 2. The "Mood Dial" Concept
-What if it was even SIMPLER?
-- One main knob: **Mood** (sad → neutral → happy → intense → dark)
-- Second knob: **Texture** (warm → bright → harsh)
-- That's it. Two knobs total.
+### 2. The "Mood Dial" Concept - NIN Style
+What if it was even SIMPLER - inspired by the NIN interactive:
+- **One slider** between emotional dualities:
+  - Sad ↔ Happy
+  - Dark ↔ Light  
+  - Calm ↔ Aggressive
+  - Warm ↔ Cold
+- User picks the duality pair, then slides between them
+- That's it. One control after selecting the emotional axis.
 
-The AI engine does the work of mapping these to actual timbres.
+The AI engine maps slider position to synthesis parameters in real-time.
+
+### 3. The "Mood Dial" Concept
 
 ### 3. CV/Modular Integration
 - Eurorack version with CV inputs for the mood parameters
