@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Research/sound-design-synthesis-books.md",
+                "file": "Research/ideation.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "sound-design-synthesis-books"
+              "title": "ideation"
             }
           }
         ]
@@ -94,7 +94,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "Research/sound-design-synthesis-books.md",
+                "file": "Research/ideation.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -104,7 +104,7 @@
                 "unlinkedCollapsed": true
               },
               "icon": "links-coming-in",
-              "title": "Backlinks for sound-design-synthesis-books"
+              "title": "Backlinks for ideation"
             }
           },
           {
@@ -186,11 +186,11 @@
   "active": "e5dde3432cf69d59",
   "lastOpenFiles": [
     "MOOD RING/README.md",
+    "Research/sound-design-synthesis-books.md",
     "MOOD RING/emotional-synth-deep-dive.md",
     "MOOD RING",
     "Research/emotional-synth-deep-dive.md",
     "Research/ideation-2.md",
-    "Research/sound-design-synthesis-books.md",
     "Research/2026-02-27-social-media-trends.md",
     "Research/cymatics-hans-jenny.md",
     "Research/sacred-geometry-sound-consciousness.md",
