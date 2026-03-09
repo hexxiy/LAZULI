@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     ReverbModule.h - Modular reverb effect
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

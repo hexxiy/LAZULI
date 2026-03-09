@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     Knob.cpp - Modular knob implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

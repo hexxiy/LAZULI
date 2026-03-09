@@ -1,7 +1,7 @@
 /*
   ==============================================================================
-    MoodSequencer.h - Algorithmic sequencer for MOOD RING
-    MOOD RING - Emotional Synthesizer
+    MoodSequencer.h - Algorithmic sequencer for MOODRING
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

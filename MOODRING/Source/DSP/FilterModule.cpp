@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     FilterModule.cpp - Modular filter implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

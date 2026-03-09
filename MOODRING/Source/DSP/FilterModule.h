@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     FilterModule.h - Modular filter (LP/HP/BP)
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

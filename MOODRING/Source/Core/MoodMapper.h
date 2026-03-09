@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     MoodMapper.h - Maps mood slider to synthesis parameters
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

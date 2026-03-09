@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     OscillatorBank.h - Modular oscillator bank
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

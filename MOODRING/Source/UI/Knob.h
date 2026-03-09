@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     Knob.h - Modular knob component
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

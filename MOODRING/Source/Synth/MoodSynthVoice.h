@@ -1,7 +1,7 @@
 /*
   ==============================================================================
-    MoodSynthVoice.h - Synthesizer voice for MOOD RING
-    MOOD RING - Emotional Synthesizer
+    MoodSynthVoice.h - Synthesizer voice for MOODRING
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

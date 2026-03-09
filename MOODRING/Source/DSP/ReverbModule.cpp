@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     ReverbModule.cpp - Modular reverb implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

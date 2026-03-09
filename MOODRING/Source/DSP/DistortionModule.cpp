@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     DistortionModule.cpp - Modular distortion implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

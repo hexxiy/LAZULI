@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     ScaleManager.h - Musical scale system
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

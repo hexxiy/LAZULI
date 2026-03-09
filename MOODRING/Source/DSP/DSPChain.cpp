@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     DSPChain.cpp - Container implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

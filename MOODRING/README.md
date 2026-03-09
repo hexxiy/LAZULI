@@ -6,7 +6,7 @@ date: 2026-02-27
 status: concept
 ---
 
-# MOOD RING
+# MOODRING
 **Emotional Synthesizer**
 
 ---
@@ -83,7 +83,7 @@ Built-in sequencer, scales, timbres, and tempo all mapped to an emotional slider
 
 ## Differentiation
 
-| Product | MOOD RING Advantage |
+| Product | MOODRING Advantage |
 |---------|-------------------|
 | **Toska** (samples) | Built-in sequencer, generative |
 | **MOOD MKII** (hardware) | VST software, scales, keyboard optional |
@@ -103,7 +103,7 @@ Built-in sequencer, scales, timbres, and tempo all mapped to an emotional slider
 
 ## Name
 
-**MOOD RING** — Simple, memorable, evocative of the color-shifting nature of emotion.
+**MOODRING** — Simple, memorable, evocative of the color-shifting nature of emotion.
 
 Alternative: **DUAL**, **AXIS**, **TENSION**
 

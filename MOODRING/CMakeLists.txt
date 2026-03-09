@@ -13,11 +13,11 @@ find_package(JUCE CONFIG REQUIRED)
 
 # Plugin targets
 juce_add_plugin(MOODRING
-    PRODUCT_NAME "MOOD RING"
+    PRODUCT_NAME "MOODRING"
     COMPANY_NAME "Mobius Instruments"
     COMPANY_WEBSITE "https://mobiusinstruments.com"
     COMPANY_EMAIL "info@mobiusinstruments.com"
-    PLUGIN_NAME "MOOD RING"
+    PLUGIN_NAME "MOODRING"
     PLUGIN_DESCRIPTION "Emotional synthesizer - play mood, not notes"
     PLUGIN_VENDOR "Mobius Instruments"
     PLUGIN_VERSION "1.0.0"

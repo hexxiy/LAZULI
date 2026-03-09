@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     MoodRingProcessor.h - Main audio processor
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

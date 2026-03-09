@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     DistortionModule.h - Modular distortion/saturation effect
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

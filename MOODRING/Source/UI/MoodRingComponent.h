@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     MoodRingComponent.h - Main mood UI component
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 
@@ -115,7 +115,7 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TempoControl)
 };
 
-/** Main MOOD RING interface panel */
+/** Main MOODRING interface panel */
 class MoodRingComponent : public juce::Component
 {
 public:

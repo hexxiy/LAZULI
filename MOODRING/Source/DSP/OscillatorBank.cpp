@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     OscillatorBank.cpp - Modular oscillator bank implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

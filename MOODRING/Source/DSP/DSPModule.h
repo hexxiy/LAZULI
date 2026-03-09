@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     DSPModule.h - Base class for all DSP modules
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

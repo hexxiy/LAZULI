@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     ScaleManager.cpp - Musical scale implementation
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

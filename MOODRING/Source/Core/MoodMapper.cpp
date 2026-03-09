@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     MoodMapper.cpp - Maps mood to synthesis parameters
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 

@@ -1,7 +1,7 @@
 /*
   ==============================================================================
     DSPChain.h - Container for DSP modules
-    MOOD RING - Emotional Synthesizer
+    MOODRING - Emotional Synthesizer
   ==============================================================================
 */
 
