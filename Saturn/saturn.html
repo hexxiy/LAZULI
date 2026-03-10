@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saturn - Sovereign Time</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050508;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #e0e0e0;
+    }
+    
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+    }
+    
+    .saturn-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    
+    canvas {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .sidebar {
+      width: 320px;
+      height: 100%;
+      background: #0e0e12;
+      border-left: 1px solid #222;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid #222;
+    }
+    
+    .logo {
+      font-size: 24px;
+      font-weight: 300;
+      color: #d4af37;
+      letter-spacing: 4px;
+    }
+    
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #222;
+    }
+    
+    .tabs button {
+      flex: 1;
+      padding: 12px;
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+    
+    .tabs button.active {
+      color: #d4af37;
+      border-bottom: 2px solid #d4af37;
+    }
+    
+    .goals-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    
+    .goal-card {
+      background: #1a1a20;
+      border: 1px solid #2a2a32;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .goal-card.completed {
+      opacity: 0.7;
+    }
+    
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .goal-ring {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #252530;
+      color: #888;
+    }
+    .goal-ring.inner { color: #4af; }
+    .goal-ring.middle { color: #fa4; }
+    .goal-ring.outer { color: #a4f; }
+    .goal-ring.completed { color: #d4af37; }
+    
+    .goal-actions button {
+      background: none;
+      border: none;
+      color: #555;
+      cursor: pointer;
+      padding: 4px 8px;
+      font-size: 14px;
+    }
+    .goal-actions .complete-btn:hover { color: #4a9; }
+    .goal-actions .delete-btn:hover { color: #f44; }
+    
+    .goal-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #e0e0e0;
+      margin-bottom: 8px;
+    }
+    
+    .subtask {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      font-size: 12px;
+      color: #888;
+      cursor: pointer;
+    }
+    .subtask.completed {
+      text-decoration: line-through;
+      color: #555;
+    }
+    
+    .add-subtask {
+      margin-top: 8px;
+    }
+    
+    .add-subtask input {
+      width: 100%;
+      padding: 6px 8px;
+      background: #151518;
+      border: 1px solid #2a2a32;
+      border-radius: 4px;
+      color: #aaa;
+      font-size: 12px;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #555;
+    }
+    
+    .empty-state .hint {
+      font-size: 12px;
+      color: #444;
+      margin-top: 8px;
+    }
+    
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid #222;
+    }
+    
+    .sidebar-footer .hint {
+      font-size: 11px;
+      color: #444;
+      margin-bottom: 4px;
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal {
+      background: #1a1a1f;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 24px;
+      width: 320px;
+    }
+    
+    .modal h2 {
+      margin-bottom: 8px;
+      color: #d4af37;
+    }
+    
+    .modal .ring-info {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 16px;
+      text-transform: capitalize;
+    }
+    
+    .modal input {
+      width: 100%;
+      padding: 12px;
+      background: #0a0a0c;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    
+    .modal input:focus {
+      outline: none;
+      border-color: #d4af37;
+    }
+    
+    .modal-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    .modal button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    .modal .cancel {
+      background: #333;
+      color: #aaa;
+    }
+    
+    .modal .submit {
+      background: #d4af37;
+      color: #0a0a0c;
+      font-weight: 600;
+    }
+    
+    .completion-date {
+      font-size: 11px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="saturn-container">
+      <canvas id="saturnCanvas"></canvas>
+    </div>
+    
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="logo">Saturn</h1>
+      </div>
+      
+      <div class="tabs">
+        <button id="tabActive" class="active" onclick="switchTab('active')">Active (<span id="activeCount">0</span>)</button>
+        <button id="tabCompleted" onclick="switchTab('completed')">Stars (<span id="completedCount">0</span>)</button>
+      </div>
+      
+      <div class="goals-list" id="goalsList">
+        <!-- Goals rendered here -->
+      </div>
+      
+      <div class="sidebar-footer">
+        <p class="hint">Click on a ring to add a goal</p>
+        <p class="hint">Moons orbit toward 12 o'clock = deadline</p>
+      </div>
+    </aside>
+  </div>
+  
+  <div class="modal-overlay" id="modal" style="display: none;">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>Add New Goal</h2>
+      <p class="ring-info" id="modalRingInfo">Adding to: inner ring</p>
+      <form id="addGoalForm">
+        <input type="text" name="title" placeholder="Goal title..." required autofocus />
+        <div class="modal-buttons">
+          <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="submit">Add Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // DATA STORE
+    // ============================================
+    const STORAGE_KEY = 'saturn-goals-v1';
+    let goals = [];
+    let activeTab = 'active';
+    let selectedRing = 'inner';
+    
+    function loadGoals() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) goals = JSON.parse(stored);
+      } catch (e) {}
+    }
+    
+    function saveGoals() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+    }
+    
+    function addGoal(title, ring) {
+      goals.push({
+        id: crypto.randomUUID(),
+        title,
+        ring,
+        orbitPosition: Math.random(),
+        subtasks: [],
+        status: 'active',
+        brightness: 0.8,
+        size: 'normal',
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      });
+      saveGoals();
+      renderGoals();
+    }
+    
+    function completeGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        goal.status = 'completed';
+        goal.completedAt = new Date().toISOString();
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function deleteGoal(id) {
+      if (confirm('Delete this goal?')) {
+        goals = goals.filter(g => g.id !== id);
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function addSubtask(goalId, title) {
+      const goal = goals.find(g => g.id === goalId);
+      if (goal) {
+        goal.subtasks.push({
+          id: crypto.randomUUID(),
+          title,
+          completed: false
+        });
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function toggleSubtask(goalId, subtaskId) {
+      const goal = goals.find(g => g.id === goalId);
+      if (goal) {
+        const subtask = goal.subtasks.find(s => s.id === subtaskId);
+        if (subtask) {
+          subtask.completed = !subtask.completed;
+          saveGoals();
+          renderGoals();
+        }
+      }
+    }
+    
+    // ============================================
+    // CANVAS RENDERING
+    // ============================================
+    const canvas = document.getElementById('saturnCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, centerX, centerY;
+    let saturnRadius = 120;
+    let ringSpacing = 80;
+    
+    const rings = [
+      { name: 'inner', label: 'This Week', radius: saturnRadius + ringSpacing * 0.5 },
+      { name: 'middle', label: 'This Month', radius: saturnRadius + ringSpacing * 1.5 },
+      { name: 'outer', label: 'Long Horizon', radius: saturnRadius + ringSpacing * 2.5 }
+    ];
+    
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width;
+      canvas.height = height;
+      centerX = width / 2;
+      centerY = height / 2;
+    }
+    
+    function draw() {
+      // Clear
+      ctx.fillStyle = '#050508';
+      ctx.fillRect(0, 0, width, height);
+      
+      // Star field
+      drawStarField();
+      
+      // Rings
+      rings.forEach((ring, i) => drawRing(ring, i === 0));
+      
+      // Moons
+      goals.filter(g => g.status === 'active').forEach(drawMoon);
+      
+      // Saturn body
+      drawSaturn();
+      
+      // Hexagram
+      drawHexagram();
+      
+      requestAnimationFrame(draw);
+    }
+    
+    function drawStarField() {
+      for (let i = 0; i < 200; i++) {
+        const x = (Math.sin(i * 12345) * 0.5 + 0.5) * width;
+        const y = (Math.cos(i * 12345 * 1.3) * 0.5 + 0.5) * height;
+        const size = (Math.sin(i * 0.7) * 0.5 + 0.5) * 2 + 0.5;
+        const brightness = (Math.cos(i * 0.5) * 0.3 + 0.5) * 0.6;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(200, 220, 255, ${brightness})`;
+        ctx.fill();
+      }
+    }
+    
+    function drawRing(ring, isInner) {
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, ring.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = isInner ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      
+      // Tick marks
+      for (let i = 0; i < 12; i++) {
+        const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        const innerR = ring.radius - 4;
+        const outerR = ring.radius + 4;
+        
+        ctx.beginPath();
+        ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
+        ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.stroke();
+      }
+    }
+    
+    function drawMoon(moon) {
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      const angle = moon.orbitPosition * Math.PI * 2 - Math.PI / 2;
+      const x = centerX + Math.cos(angle) * ring.radius;
+      const y = centerY + Math.sin(angle) * ring.radius;
+      
+      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
+      const pulse = Math.sin(Date.now() / 1000) * 2;
+      const size = baseSize + (moon.status === 'active' ? pulse : 0);
+      
+      // Glow
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
+      gradient.addColorStop(0, `rgba(212, 175, 55, ${moon.brightness * 0.5})`);
+      gradient.addColorStop(1, 'rgba(212, 175, 55, 0)');
+      ctx.beginPath();
+      ctx.arc(x, y, size * 2, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      
+      // Body
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = moon.status === 'stalled' ? '#666' : '#d4af37';
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      
+      // Subtasks
+      moon.subtasks.forEach((subtask, i) => {
+        const trailAngle = angle - (i + 1) * 0.15;
+        const trailDist = 25 + i * 8;
+        const tx = x + Math.cos(trailAngle) * trailDist;
+        const ty = y + Math.sin(trailAngle) * trailDist;
+        
+        ctx.beginPath();
+        ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = subtask.completed ? '#4a9' : '#888';
+        ctx.fill();
+      });
+    }
+    
+    function drawSaturn() {
+      const gradient = ctx.createRadialGradient(
+        centerX - 30, centerY - 30, 0,
+        centerX, centerY, saturnRadius
+      );
+      gradient.addColorStop(0, '#4a4a52');
+      gradient.addColorStop(0.5, '#2a2a30');
+      gradient.addColorStop(1, '#1a1a1f');
+      
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, saturnRadius, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      
+      // Saturn's rings
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.scale(1, 0.3);
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, saturnRadius + 20, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(180, 160, 140, 0.4)';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, saturnRadius + 35, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(160, 140, 120, 0.3)';
+      ctx.lineWidth = 12;
+      ctx.stroke();
+      
+      ctx.restore();
+      
+      // Border
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, saturnRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#3a3a42';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    
+    function drawHexagram() {
+      const size = 40;
+      const points = 6;
+      const innerR = 15;
+      const outerR = size;
+      
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(Date.now() / 10000);
+      
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 2;
+      
+      // Triangle 1
+      ctx.beginPath();
+      for (let i = 0; i <= points; i++) {
+        const ang = (i / points) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(ang) * outerR;
+        const y = Math.sin(ang) * outerR;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      
+      // Triangle 2
+      ctx.beginPath();
+      for (let i = 0; i <= points; i++) {
+        const ang = (i / points) * Math.PI * 2 - Math.PI / 2 + Math.PI / points;
+        const x = Math.cos(ang) * outerR;
+        const y = Math.sin(ang) * outerR;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      
+      // Inner circle
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+      ctx.stroke();
+      
+      ctx.restore();
+    }
+    
+    // ============================================
+    // UI
+    // ============================================
+    function getRingLabel(ringName) {
+      const labels = { inner: 'This Week', middle: 'This Month', outer: 'Long Horizon' };
+      return labels[ringName] || ringName;
+    }
+    
+    function renderGoals() {
+      const list = document.getElementById('goalsList');
+      const activeGoals = goals.filter(g => g.status === 'active');
+      const completedGoals = goals.filter(g => g.status === 'completed')
+        .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+      
+      document.getElementById('activeCount').textContent = activeGoals.length;
+      document.getElementById('completedCount').textContent = completedGoals.length;
+      
+      if (activeTab === 'active') {
+        if (activeGoals.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <p>No active goals</p>
+              <p class="hint">Click on a ring to add one</p>
+            </div>
+          `;
+          return;
+        }
+        
+        list.innerHTML = activeGoals.map(goal => `
+          <div class="goal-card">
+            <div class="goal-header">
+              <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
+              <div class="goal-actions">
+                <button class="complete-btn" onclick="completeGoal('${goal.id}')">✓</button>
+                <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
+              </div>
+            </div>
+            <h3 class="goal-title">${goal.title}</h3>
+            <div class="subtasks">
+              ${goal.subtasks.map(s => `
+                <div class="subtask ${s.completed ? 'completed' : ''}" onclick="toggleSubtask('${goal.id}', '${s.id}')">
+                  <span>${s.completed ? '☑' : '☐'}</span>
+                  ${s.title}
+                </div>
+              `).join('')}
+              <div class="add-subtask">
+                <input type="text" placeholder="+ Add subtask..." 
+                  onkeydown="if(event.key==='Enter'){addSubtask('${goal.id}',this.value);this.value=''}" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        if (completedGoals.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <p>No completed goals yet</p>
+              <p class="hint">Complete a goal to see it here as a star</p>
+            </div>
+          `;
+          return;
+        }
+        
+        list.innerHTML = completedGoals.map(goal => `
+          <div class="goal-card completed">
+            <div class="goal-header">
+              <span class="goal-ring completed">★ Star</span>
+              <span class="completion-date">${new Date(goal.completedAt).toLocaleDateString()}</span>
+            </div>
+            <h3 class="goal-title">${goal.title}</h3>
+          </div>
+        `).join('');
+      }
+    }
+    
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tabActive').classList.toggle('active', tab === 'active');
+      document.getElementById('tabCompleted').classList.toggle('active', tab === 'completed');
+      renderGoals();
+    }
+    
+    function openModal(ring) {
+      selectedRing = ring;
+      document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
+      document.getElementById('modal').style.display = 'flex';
+      document.querySelector('.modal input').focus();
+    }
+    
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+    
+    document.getElementById('addGoalForm').onsubmit = function(e) {
+      e.preventDefault();
+      const title = this.title.value.trim();
+      if (title) {
+        addGoal(title, selectedRing);
+        closeModal();
+        this.title.value = '';
+      }
+    };
+    
+    document.getElementById('modal').onclick = function(e) {
+      if (e.target === this) closeModal();
+    };
+    
+    // Canvas click handler
+    canvas.onclick = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+      
+      for (const ring of rings) {
+        if (Math.abs(dist - ring.radius) < 15) {
+          openModal(ring.name);
+          return;
+        }
+      }
+    };
+    
+    // Init
+    window.onload = function() {
+      resize();
+      window.onresize = resize;
+      loadGoals();
+      renderGoals();
+      draw();
+    };
+  </script>
+</body>
+</html>
