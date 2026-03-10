@@ -134,6 +134,12 @@
       font-size: 14px;
       font-weight: 500;
       color: #e0e0e0;
+      margin-bottom: 4px;
+    }
+    
+    .goal-deadline {
+      font-size: 11px;
+      color: #fa4;
       margin-bottom: 8px;
     }
     
@@ -301,6 +307,10 @@
       <p class="ring-info" id="modalRingInfo">Adding to: inner ring</p>
       <form id="addGoalForm">
         <input type="text" name="title" placeholder="Goal title..." required autofocus />
+        <div style="margin-top: 12px;">
+          <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Deadline (optional)</label>
+          <input type="date" name="deadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+        </div>
         <div class="modal-buttons">
           <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
           <button type="submit" class="submit">Add Goal</button>
@@ -329,7 +339,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
     }
     
-    function addGoal(title, ring) {
+    function addGoal(title, ring, deadline = null) {
       goals.push({
         id: crypto.randomUUID(),
         title,
@@ -339,6 +349,7 @@
         status: 'active',
         brightness: 0.8,
         size: 'normal',
+        deadline: deadline,
         createdAt: new Date().toISOString(),
         completedAt: null
       });
@@ -641,6 +652,7 @@
               </div>
             </div>
             <h3 class="goal-title">${goal.title}</h3>
+            ${goal.deadline ? `<div class="goal-deadline">📅 Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
             <div class="subtasks">
               ${goal.subtasks.map(s => `
                 <div class="subtask ${s.completed ? 'completed' : ''}" onclick="toggleSubtask('${goal.id}', '${s.id}')">
@@ -698,11 +710,14 @@
     
     document.getElementById('addGoalForm').onsubmit = function(e) {
       e.preventDefault();
-      const title = this.title.value.trim();
+      const form = e.target;
+      const title = form.title.value.trim();
+      const deadline = form.deadline.value || null;
       if (title) {
-        addGoal(title, selectedRing);
+        addGoal(title, selectedRing, deadline);
         closeModal();
-        this.title.value = '';
+        form.title.value = '';
+        form.deadline.value = '';
       }
     };
     
