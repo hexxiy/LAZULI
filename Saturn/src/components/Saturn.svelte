@@ -18,6 +18,12 @@
     { name: 'middle', label: 'This Month', radius: saturnRadius + ringSpacing * 1.5 },
     { name: 'outer', label: 'Long Horizon', radius: saturnRadius + ringSpacing * 2.5 }
   ];
+  // Color codes per ring for moons
+  const ringColors = {
+    inner: '#4af',
+    middle: '#fa4',
+    outer: '#a4f'
+  };
   
   let hoveredMoon = null;
   let mousePos = { x: 0, y: 0 };
@@ -125,6 +131,8 @@
     const x = centerX + Math.cos(angle) * ring.radius;
     const y = centerY + Math.sin(angle) * ring.radius;
     
+    // Moon color by ring
+    const color = ringColors[moon.ring] || '#d4af37';
     // Moon size based on priority
     const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
     const pulse = Math.sin(Date.now() / 1000) * 2;
@@ -142,7 +150,7 @@
     // Draw moon body
     ctx.beginPath();
     ctx.arc(x, y, size, 0, Math.PI * 2);
-    ctx.fillStyle = moon.status === 'stalled' ? '#666' : '#d4af37';
+    ctx.fillStyle = moon.status === 'stalled' ? '#666' : color;
     ctx.fill();
     
     // Draw border
@@ -160,7 +168,7 @@
         
         ctx.beginPath();
         ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
-        ctx.fillStyle = subtask.completed ? '#4a9' : '#888';
+        ctx.fillStyle = subtask.completed ? '#4a9' : color + '99';
         ctx.fill();
       });
     }
