@@ -440,8 +440,7 @@
       goals.filter(g => g.status === 'active').forEach(drawMoon);
       
       // Draw tooltip
-      if (tooltip.show) {
-        ctx.font = '12px Segoe UI, sans-serif';
+      if (tooltip.show && tooltip.title) {
         const textWidth = ctx.measureText(tooltip.title).width;
         const padding = 8;
         const boxX = tooltip.x - textWidth/2 - padding;
@@ -452,16 +451,27 @@
         // Background
         ctx.fillStyle = 'rgba(20, 20, 25, 0.95)';
         ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+        ctx.moveTo(boxX + 4, boxY);
+        ctx.lineTo(boxX + boxW - 4, boxY);
+        ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + 4);
+        ctx.lineTo(boxX + boxW, boxY + boxH - 4);
+        ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - 4, boxY + boxH);
+        ctx.lineTo(boxX + 4, boxY + boxH);
+        ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - 4);
+        ctx.lineTo(boxX, boxY + 4);
+        ctx.quadraticCurveTo(boxX, boxY, boxX + 4, boxY);
+        ctx.closePath();
         ctx.fill();
         
         // Border
-        ctx.strokeStyle = tooltip.color || '#d4af37';
+        const borderColor = tooltip.color || '#d4af37';
+        ctx.strokeStyle = borderColor;
         ctx.lineWidth = 1;
         ctx.stroke();
         
         // Text
         ctx.fillStyle = '#e0e0e0';
+        ctx.font = '12px Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(tooltip.title, tooltip.x, tooltip.y - 20);
       }
