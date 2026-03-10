@@ -185,7 +185,7 @@
     // Draw rings around Saturn (the actual Saturn rings)
     ctx.save();
     ctx.translate(centerX, centerY);
-    ctx.scale(1, 0.3);
+    ctx.scale(1, 1);
     
     // Inner ring
     ctx.beginPath();
