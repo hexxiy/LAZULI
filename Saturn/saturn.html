@@ -439,6 +439,33 @@
       // Moons
       goals.filter(g => g.status === 'active').forEach(drawMoon);
       
+      // Draw tooltip
+      if (tooltip.show) {
+        ctx.font = '12px Segoe UI, sans-serif';
+        const textWidth = ctx.measureText(tooltip.title).width;
+        const padding = 8;
+        const boxX = tooltip.x - textWidth/2 - padding;
+        const boxY = tooltip.y - 35;
+        const boxW = textWidth + padding * 2;
+        const boxH = 20;
+        
+        // Background
+        ctx.fillStyle = 'rgba(20, 20, 25, 0.95)';
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 4);
+        ctx.fill();
+        
+        // Border
+        ctx.strokeStyle = tooltip.color || '#d4af37';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        // Text
+        ctx.fillStyle = '#e0e0e0';
+        ctx.textAlign = 'center';
+        ctx.fillText(tooltip.title, tooltip.x, tooltip.y - 20);
+      }
+      
       // Saturn body
       drawSaturn();
       
@@ -483,6 +510,15 @@
       }
     }
     
+    const ringColors = {
+      inner: '#4af',
+      middle: '#fa4',
+      outer: '#a4f'
+    };
+    
+    let hoveredMoon = null;
+    let tooltip = { show: false, x: 0, y: 0, title: '' };
+    
     function drawMoon(moon) {
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
@@ -491,14 +527,15 @@
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
       
+      const color = ringColors[moon.ring] || '#d4af37';
       const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
       const pulse = Math.sin(Date.now() / 1000) * 2;
       const size = baseSize + (moon.status === 'active' ? pulse : 0);
       
       // Glow
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
-      gradient.addColorStop(0, `rgba(212, 175, 55, ${moon.brightness * 0.5})`);
-      gradient.addColorStop(1, 'rgba(212, 175, 55, 0)');
+      gradient.addColorStop(0, `${color}66`);
+      gradient.addColorStop(1, 'transparent');
       ctx.beginPath();
       ctx.arc(x, y, size * 2, 0, Math.PI * 2);
       ctx.fillStyle = gradient;
@@ -507,7 +544,7 @@
       // Body
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = moon.status === 'stalled' ? '#666' : '#d4af37';
+      ctx.fillStyle = moon.status === 'stalled' ? '#666' : color;
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2;
@@ -522,7 +559,7 @@
         
         ctx.beginPath();
         ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
-        ctx.fillStyle = subtask.completed ? '#4a9' : '#888';
+        ctx.fillStyle = subtask.completed ? '#4a9' : color + '99';
         ctx.fill();
       });
     }
@@ -723,6 +760,37 @@
     
     document.getElementById('modal').onclick = function(e) {
       if (e.target === this) closeModal();
+    };
+    
+    // Canvas hover handler
+    canvas.onmousemove = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      
+      let found = null;
+      for (const goal of goals.filter(g => g.status === 'active')) {
+        const ring = rings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
+        const gx = centerX + Math.cos(angle) * ring.radius;
+        const gy = centerY + Math.sin(angle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
+        if (dist < 20) {
+          found = goal;
+          break;
+        }
+      }
+      
+      if (found) {
+        tooltip = { show: true, x: mx, y: my, title: found.title, color: ringColors[found.ring] };
+        canvas.style.cursor = 'pointer';
+      } else {
+        tooltip.show = false;
+        canvas.style.cursor = 'pointer';
+      }
     };
     
     // Canvas click handler
