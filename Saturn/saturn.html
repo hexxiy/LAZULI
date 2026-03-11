@@ -563,13 +563,22 @@
         rings.forEach((ring, i) => drawRing(ring, i === 0, i === 2));
         
         // Moons (with error handling)
-        goals.filter(g => g.status === 'active').forEach(moon => {
+        goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
             drawMoon(moon);
           } catch (e) {
             console.error('Error drawing moon:', e);
           }
         });
+        
+        // Draw dragged moon at cursor
+        if (dragGoal && dragPos) {
+          try {
+            drawDragMoon(dragGoal, dragPos.x, dragPos.y);
+          } catch (e) {
+            console.error('Error drawing dragged moon:', e);
+          }
+        }
         
         // Draw tooltip
         if (tooltip.show && tooltip.title) {
@@ -677,6 +686,8 @@
     
     let hoveredMoon = null;
     let tooltip = { show: false, x: 0, y: 0, title: '' };
+    let dragGoal = null;
+    let dragPos = null;
     
     function hexToRgba(hex, alpha) {
       // Handle short hex like #fa4
@@ -783,6 +794,30 @@
           ctx.fill();
         });
       }
+    }
+    
+    function drawDragMoon(moon, x, y) {
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
+      const size = baseSize * 1.2; // Slightly larger when dragging
+      
+      // Glow
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
+      gradient.addColorStop(0, hexToRgba(color, 0.5));
+      gradient.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(x, y, size * 2, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      
+      // Body
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
     
     function drawSaturn() {
@@ -1008,6 +1043,28 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       
+      // Handle dragging
+      if (dragGoal) {
+        dragPos = { x: mx, y: my };
+        
+        // Check if over a ring
+        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+        let overRing = null;
+        for (const ring of rings) {
+          if (Math.abs(dist - ring.radius) < 20) {
+            overRing = ring;
+            break;
+          }
+        }
+        
+        if (overRing) {
+          canvas.style.cursor = 'grabbing';
+        } else {
+          canvas.style.cursor = 'grabbing';
+        }
+        return;
+      }
+      
       let found = null;
       for (const goal of goals.filter(g => g.status === 'active')) {
         const ring = rings.find(r => r.name === goal.ring);
@@ -1025,12 +1082,76 @@
       }
       
       if (found) {
-        tooltip = { show: true, x: mx, y: my, title: found.title, color: ringColors[found.ring] };
-        canvas.style.cursor = 'pointer';
+        tooltip = { show: true, x: mx, y: my, title: found.title, color: found.color || ringColors[found.ring] };
+        canvas.style.cursor = 'grab';
       } else {
         tooltip.show = false;
-        canvas.style.cursor = 'pointer';
+        // Check if over ring to add goal
+        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+        let overRing = false;
+        for (const ring of rings) {
+          if (Math.abs(dist - ring.radius) < 15) {
+            overRing = true;
+            break;
+          }
+        }
+        canvas.style.cursor = overRing ? 'pointer' : 'default';
       }
+    };
+    
+    // Canvas mousedown to start drag
+    canvas.onmousedown = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      
+      for (const goal of goals.filter(g => g.status === 'active')) {
+        const ring = rings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
+        const gx = centerX + Math.cos(angle) * ring.radius;
+        const gy = centerY + Math.sin(angle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
+        if (dist < 20) {
+          dragGoal = goal;
+          dragPos = { x: mx, y: my };
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+      }
+    };
+    
+    // Canvas mouseup to drop
+    canvas.onmouseup = function(e) {
+      if (dragGoal) {
+        const rect = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+        
+        for (const ring of rings) {
+          if (Math.abs(dist - ring.radius) < 20) {
+            // Move goal to new ring
+            const goal = goals.find(g => g.id === dragGoal.id);
+            if (goal) {
+              goal.ring = ring.name;
+              saveGoals();
+              renderGoals();
+            }
+            break;
+          }
+        }
+        
+        dragGoal = null;
+        dragPos = null;
+      }
+    };
+    
+    canvas.onmouseleave = function() {
+      dragGoal = null;
+      dragPos = null;
     };
     
     // Canvas click handler
