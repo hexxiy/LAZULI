@@ -961,10 +961,9 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
-      // Saturn's rings (elliptical for perspective)
+      // Saturn's rings (top-down perspective)
       ctx.save();
       ctx.translate(centerX, centerY);
-      ctx.scale(1, 0.4); // Flatten for perspective
       
       ctx.beginPath();
       ctx.arc(0, 0, saturnRadius * 0.8, 0, Math.PI * 2);
@@ -1390,9 +1389,16 @@
             Math.abs(g.orbitPosition - clickOrbitPos) < 0.05
           );
           
-          // Only open modal if no moon exists at this position
           if (!existingMoon) {
+            // No moon at this position - add goal here
             openModal(ring.name);
+          } else {
+            // Moon exists - try adjacent ring
+            const ringIndex = currentRings.findIndex(r => r.name === ring.name);
+            const adjacentRing = currentRings[ringIndex + 1] || currentRings[ringIndex - 1];
+            if (adjacentRing) {
+              openModal(adjacentRing.name);
+            }
           }
           return;
         }
