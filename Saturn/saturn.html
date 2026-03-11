@@ -447,7 +447,15 @@
     function loadGoals() {
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
-        if (stored) goals = JSON.parse(stored);
+        if (stored) {
+          goals = JSON.parse(stored);
+          // Ensure each goal has a color
+          goals.forEach(g => {
+            if (!g.color) {
+              g.color = ringColors[g.ring] || '#d4af37';
+            }
+          });
+        }
       } catch (e) {}
     }
     
