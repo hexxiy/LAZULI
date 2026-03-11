@@ -689,9 +689,19 @@
     }
     
     function drawStarField() {
-      for (let i = 0; i < 200; i++) {
-        const x = (Math.sin(i * 12345) * 0.5 + 0.5) * width;
-        const y = (Math.cos(i * 12345 * 1.3) * 0.5 + 0.5) * height;
+      // Parallax: stars scale slower than the rest, expanding when zoomed out
+      const starScale = 1 / scale; // More zoomed out = larger star field
+      const fieldWidth = width * starScale;
+      const fieldHeight = height * starScale;
+      const offsetX = (fieldWidth - width) / 2;
+      const offsetY = (fieldHeight - height) / 2;
+      
+      // More stars when zoomed out to fill black space
+      const numStars = Math.floor(200 * starScale * starScale);
+      
+      for (let i = 0; i < numStars; i++) {
+        const x = (Math.sin(i * 12345) * 0.5 + 0.5) * fieldWidth - offsetX;
+        const y = (Math.cos(i * 12345 * 1.3) * 0.5 + 0.5) * fieldHeight - offsetY;
         const size = (Math.sin(i * 0.7) * 0.5 + 0.5) * 2 + 0.5;
         const brightness = (Math.cos(i * 0.5) * 0.3 + 0.5) * 0.6;
         
