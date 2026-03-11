@@ -356,7 +356,8 @@
     }
     
     function addGoal(title, ring, deadline = null) {
-      goals.push({
+      console.log('Adding goal:', title, ring);
+      const newGoal = {
         id: generateId(),
         title,
         ring,
@@ -368,7 +369,10 @@
         deadline: deadline,
         createdAt: new Date().toISOString(),
         completedAt: null
-      });
+      };
+      console.log('New goal object:', newGoal);
+      goals.push(newGoal);
+      console.log('Goals array length:', goals.length);
       saveGoals();
       renderGoals();
     }
@@ -455,7 +459,9 @@
         rings.forEach((ring, i) => drawRing(ring, i === 0));
         
         // Moons (with error handling)
-        goals.filter(g => g.status === 'active').forEach(moon => {
+        const activeGoals = goals.filter(g => g.status === 'active');
+        console.log('Active goals for drawing:', activeGoals.length);
+        activeGoals.forEach(moon => {
           try {
             drawMoon(moon);
           } catch (e) {
