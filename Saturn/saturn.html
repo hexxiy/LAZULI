@@ -1320,8 +1320,9 @@
     // Canvas mousedown to start drag
     canvas.onmousedown = function(e) {
       const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const { x: mx, y: my } = screenToScaled(sx, sy);
       
       dragStartPos = { x: mx, y: my };
       hadDragged = false;
