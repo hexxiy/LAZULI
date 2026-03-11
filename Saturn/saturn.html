@@ -542,6 +542,7 @@
         ];
       }
       const uniqueRings = [...new Set(activeGoalsList.map(g => g.ring).filter(r => r))];
+      console.log('Active goals:', activeGoalsList.length, 'Unique rings:', uniqueRings);
       return uniqueRings.map((name, i) => ({
         name,
         label: name.charAt(0).toUpperCase() + name.slice(1),
