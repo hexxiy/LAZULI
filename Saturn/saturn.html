@@ -1399,11 +1399,18 @@
             // No moon at this position - add goal here
             openModal(ring.name);
           } else {
-            // Moon exists - try adjacent ring
-            const ringIndex = currentRings.findIndex(r => r.name === ring.name);
-            const adjacentRing = currentRings[ringIndex + 1] || currentRings[ringIndex - 1];
-            if (adjacentRing) {
-              openModal(adjacentRing.name);
+            // Find first empty ring (ring with no goals)
+            const emptyRing = currentRings.find(r => {
+              const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
+              return !hasGoal;
+            });
+            if (emptyRing) {
+              openModal(emptyRing.name);
+            } else {
+              // All rings have goals - use next ring
+              const ringIndex = currentRings.findIndex(r => r.name === ring.name);
+              const nextRing = currentRings[(ringIndex + 1) % currentRings.length];
+              openModal(nextRing.name);
             }
           }
           return;
