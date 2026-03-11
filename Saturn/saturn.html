@@ -1386,20 +1386,16 @@
       const currentRings = rings;
       for (const ring of currentRings) {
         if (Math.abs(dist - ring.radius) < 15) {
-          // Check if there's already a moon at this position
-          const angle = Math.atan2(y - centerY, x - centerX);
-          const clickOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
-          const existingMoon = goals.find(g => 
-            g.status === 'active' && 
-            g.ring === ring.name &&
-            Math.abs(g.orbitPosition - clickOrbitPos) < 0.05
+          // Check if this ring already has any goal
+          const ringHasGoal = goals.some(g => 
+            g.status === 'active' && g.ring === ring.name
           );
           
-          if (!existingMoon) {
-            // No moon at this position - add goal here
+          if (!ringHasGoal) {
+            // Ring is empty - add goal here
             openModal(ring.name);
           } else {
-            // Find first empty ring (ring with no goals)
+            // Ring has goal - find first empty ring
             const emptyRing = currentRings.find(r => {
               const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
               return !hasGoal;
