@@ -135,6 +135,48 @@
     }
     .goal-actions .complete-btn:hover { color: #4a9; }
     .goal-actions .delete-btn:hover { color: #f44; }
+    .goal-actions .edit-btn:hover { color: #d4af37; }
+    
+    .edit-title, .edit-deadline {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #151518;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    
+    .edit-title:focus, .edit-deadline:focus {
+      outline: none;
+      border-color: #d4af37;
+    }
+    
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    
+    .edit-actions button {
+      flex: 1;
+      padding: 6px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    .edit-actions .save-btn {
+      background: #d4af37;
+      color: #0a0a0c;
+    }
+    
+    .edit-actions .cancel-btn {
+      background: #333;
+      color: #aaa;
+    }
     
     .color-picker {
       width: 24px;
@@ -421,6 +463,30 @@
         goals = goals.filter(g => g.id !== id);
         saveGoals();
         renderGoals();
+      }
+    }
+    
+    function showEditGoal(id) {
+      document.getElementById('goal-view-' + id).style.display = 'none';
+      document.getElementById('goal-edit-' + id).style.display = 'block';
+    }
+    
+    function cancelEditGoal(id) {
+      document.getElementById('goal-view-' + id).style.display = 'block';
+      document.getElementById('goal-edit-' + id).style.display = 'none';
+    }
+    
+    function saveEditGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        const newTitle = document.getElementById('edit-title-' + id).value.trim();
+        const newDeadline = document.getElementById('edit-deadline-' + id).value || null;
+        if (newTitle) {
+          goal.title = newTitle;
+          goal.deadline = newDeadline;
+          saveGoals();
+          renderGoals();
+        }
       }
     }
     
@@ -768,17 +834,28 @@
         }
         
         list.innerHTML = activeGoals.map(goal => `
-          <div class="goal-card">
+          <div class="goal-card" id="goal-card-${goal.id}">
             <div class="goal-header">
               <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
               <div class="goal-actions">
                 <input type="color" class="color-picker" value="${goal.color || '#d4af37'}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
+                <button class="edit-btn" onclick="showEditGoal('${goal.id}')" title="Edit">✎</button>
                 <button class="complete-btn" onclick="completeGoal('${goal.id}')">✓</button>
                 <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
               </div>
             </div>
-            <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
-            ${goal.deadline ? `<div class="goal-deadline">📅 Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+            <div id="goal-view-${goal.id}">
+              <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
+              ${goal.deadline ? `<div class="goal-deadline">📅 Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+            </div>
+            <div id="goal-edit-${goal.id}" style="display: none;">
+              <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
+              <input type="date" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline || ''}" />
+              <div class="edit-actions">
+                <button class="save-btn" onclick="saveEditGoal('${goal.id}')">Save</button>
+                <button class="cancel-btn" onclick="cancelEditGoal('${goal.id}')">Cancel</button>
+              </div>
+            </div>
             <div class="subtasks">
               ${goal.subtasks.map(s => `
                 <div class="subtask ${s.completed ? 'completed' : ''}" onclick="toggleSubtask('${goal.id}', '${s.id}')">
