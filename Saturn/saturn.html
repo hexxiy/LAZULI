@@ -444,16 +444,19 @@
     let activeTab = 'active';
     let selectedRing = 'inner';
     
+    function getGoalColor(goal) {
+      if (goal.color && goal.color.length === 7) return goal.color;
+      return ringColors[goal.ring] || '#f44';
+    }
+    
     function loadGoals() {
       try {
         const stored = localStorage.getItem(STORAGE_KEY);
         if (stored) {
           goals = JSON.parse(stored);
-          // Ensure each goal has a color
+          // Ensure each goal has a valid color
           goals.forEach(g => {
-            if (!g.color) {
-              g.color = ringColors[g.ring] || '#d4af37';
-            }
+            g.color = getGoalColor(g);
           });
         }
       } catch (e) {}
@@ -477,7 +480,6 @@
         title = 'GOAL ' + ring.toUpperCase();
       }
       const now = new Date();
-      const defaultColor = ringColors[ring] || '#d4af37';
       const newGoal = {
         id: generateId(),
         title: title.trim(),
@@ -488,7 +490,7 @@
         brightness: 0.8,
         size: 'normal',
         deadline: deadline,
-        color: defaultColor,
+        color: ringColors[ring] || '#f44',
         createdAt: now.toISOString(),
         completedAt: null
       };
@@ -1036,7 +1038,7 @@
             <div class="goal-header">
               <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
               <div class="goal-actions">
-                <input type="color" class="color-picker" value="${goal.color || ringColors[goal.ring] || '#d4af37'}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
+                <input type="color" class="color-picker" value="${getGoalColor(goal)}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
                 <button class="edit-btn" onclick="showEditGoal('${goal.id}')" title="Edit">✎</button>
                 <button class="complete-btn" onclick="completeGoal('${goal.id}')">✓</button>
                 <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
