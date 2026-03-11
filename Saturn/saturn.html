@@ -1109,9 +1109,13 @@
     function openModal(ring) {
       selectedRing = ring;
       document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
-      // Set default color based on ring
-      const defaultColor = ringColors[ring] || '#f44';
-      document.getElementById('goalColor').value = defaultColor;
+      // Set default color based on ring - use ring name as key
+      const ringKey = String(ring);
+      const defaultColor = ringColors[ringKey] || '#f44';
+      const colorInput = document.getElementById('goalColor');
+      if (colorInput) {
+        colorInput.value = defaultColor;
+      }
       document.getElementById('modal').style.display = 'flex';
       document.querySelector('.modal input').focus();
     }
