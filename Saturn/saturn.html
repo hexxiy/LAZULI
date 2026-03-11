@@ -535,12 +535,13 @@
     let ringSpacing = 80;
     
     function getRings() {
-      const uniqueRings = [...new Set(goals.filter(g => g.status === 'active').map(g => g.ring).filter(r => r))];
-      if (uniqueRings.length === 0) {
+      const activeGoalsList = goals.filter(g => g.status === 'active');
+      if (activeGoalsList.length === 0) {
         return [
           { name: 'default', label: 'Goals', radius: saturnRadius + ringSpacing * 0.5 }
         ];
       }
+      const uniqueRings = [...new Set(activeGoalsList.map(g => g.ring).filter(r => r))];
       return uniqueRings.map((name, i) => ({
         name,
         label: name.charAt(0).toUpperCase() + name.slice(1),
@@ -548,7 +549,7 @@
       }));
     }
     
-    let rings = getRings();
+    let rings = [];
     
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -1097,9 +1098,10 @@
       }
       
       // Check for deadline hover first
+      const currentRings = getRings();
       let overDeadline = null;
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
-        const ring = rings.find(r => r.name === goal.ring);
+        const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
         const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
@@ -1122,7 +1124,7 @@
       // Check for moon hover
       let found = null;
       for (const goal of goals.filter(g => g.status === 'active')) {
-        const ring = rings.find(r => r.name === goal.ring);
+        const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
         const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
@@ -1155,55 +1157,10 @@
       }
     };
     
-    // Canvas mousedown to start drag
-    canvas.onmousedown = function(e) {
-      const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-      
-      dragStartPos = { x: mx, y: my };
-      hadDragged = false;
-      
-      // Check for deadline drag first
-      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
-        const ring = rings.find(r => r.name === goal.ring);
-        if (!ring) continue;
-        
-        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
-        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
-        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
-        
-        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
-        if (dist < 20) {
-          dragDeadline = goal;
-          isDragging = true;
-          canvas.style.cursor = 'ew-resize';
-          return;
-        }
-      }
-      
-      // Check for moon drag
-      for (const goal of goals.filter(g => g.status === 'active')) {
-        const ring = rings.find(r => r.name === goal.ring);
-        if (!ring) continue;
-        
-        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
-        const gx = centerX + Math.cos(angle) * ring.radius;
-        const gy = centerY + Math.sin(angle) * ring.radius;
-        
-        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
-        if (dist < 20) {
-          dragGoal = goal;
-          dragPos = { x: mx, y: my };
-          isDragging = true;
-          canvas.style.cursor = 'grabbing';
-          return;
-        }
-      }
-    };
-    
-    // Canvas mouseup to drop
     canvas.onmouseup = function(e) {
+      // Get latest rings for drop detection
+      const currentRings = getRings();
+      
       if (dragDeadline) {
         dragDeadline = null;
       }
@@ -1214,12 +1171,18 @@
         const my = e.clientY - rect.top;
         const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
         
-        for (const ring of rings) {
+        for (const ring of currentRings) {
           if (Math.abs(dist - ring.radius) < 20) {
             const draggedGoal = goals.find(g => g.id === dragGoal.id);
             if (draggedGoal) {
-              // Check if there's another goal on this ring
-              const otherGoal = goals.find(g => g.id !== draggedGoal.id && g.ring === ring.name && g.status === 'active');
+              // Check if there's another goal on this ring at similar position
+              const positionThreshold = 0.05;
+              const otherGoal = goals.find(g => 
+                g.id !== draggedGoal.id && 
+                g.ring === ring.name && 
+                g.status === 'active' &&
+                Math.abs(g.orbitPosition - draggedGoal.orbitPosition) < positionThreshold
+              );
               
               if (otherGoal) {
                 // Swap positions
@@ -1252,6 +1215,55 @@
       isDragging = false;
       dragStartPos = null;
       hadDragged = false;
+    };
+    
+    // Canvas mousedown to start drag
+    canvas.onmousedown = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      
+      dragStartPos = { x: mx, y: my };
+      hadDragged = false;
+      
+      const currentRings = getRings();
+      
+      // Check for deadline drag first
+      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+        if (dist < 20) {
+          dragDeadline = goal;
+          isDragging = true;
+          canvas.style.cursor = 'ew-resize';
+          return;
+        }
+      }
+      
+      // Check for moon drag
+      for (const goal of goals.filter(g => g.status === 'active')) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
+        const gx = centerX + Math.cos(angle) * ring.radius;
+        const gy = centerY + Math.sin(angle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
+        if (dist < 20) {
+          dragGoal = goal;
+          dragPos = { x: mx, y: my };
+          isDragging = true;
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+      }
     };
     
     // Canvas click handler
