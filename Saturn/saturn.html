@@ -443,61 +443,71 @@
     }
     
     function draw() {
-      // Clear
-      ctx.fillStyle = '#050508';
-      ctx.fillRect(0, 0, width, height);
-      
-      // Star field
-      drawStarField();
-      
-      // Rings
-      rings.forEach((ring, i) => drawRing(ring, i === 0));
-      
-      // Moons
-      goals.filter(g => g.status === 'active').forEach(drawMoon);
-      
-      // Draw tooltip
-      if (tooltip.show && tooltip.title) {
-        const textWidth = ctx.measureText(tooltip.title).width;
-        const padding = 8;
-        const boxX = tooltip.x - textWidth/2 - padding;
-        const boxY = tooltip.y - 35;
-        const boxW = textWidth + padding * 2;
-        const boxH = 20;
+      try {
+        // Clear
+        ctx.fillStyle = '#050508';
+        ctx.fillRect(0, 0, width, height);
         
-        // Background
-        ctx.fillStyle = 'rgba(20, 20, 25, 0.95)';
-        ctx.beginPath();
-        ctx.moveTo(boxX + 4, boxY);
-        ctx.lineTo(boxX + boxW - 4, boxY);
-        ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + 4);
-        ctx.lineTo(boxX + boxW, boxY + boxH - 4);
-        ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - 4, boxY + boxH);
-        ctx.lineTo(boxX + 4, boxY + boxH);
-        ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - 4);
-        ctx.lineTo(boxX, boxY + 4);
-        ctx.quadraticCurveTo(boxX, boxY, boxX + 4, boxY);
-        ctx.closePath();
-        ctx.fill();
+        // Star field
+        drawStarField();
         
-        // Border
-        const borderColor = tooltip.color || '#d4af37';
-        ctx.strokeStyle = borderColor;
-        ctx.lineWidth = 1;
-        ctx.stroke();
+        // Rings
+        rings.forEach((ring, i) => drawRing(ring, i === 0));
         
-        // Text
-        ctx.fillStyle = '#e0e0e0';
-        ctx.font = '12px Segoe UI, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(tooltip.title, tooltip.x, tooltip.y - 20);
+        // Moons (with error handling)
+        goals.filter(g => g.status === 'active').forEach(moon => {
+          try {
+            drawMoon(moon);
+          } catch (e) {
+            console.error('Error drawing moon:', e);
+          }
+        });
+        
+        // Draw tooltip
+        if (tooltip.show && tooltip.title) {
+          const textWidth = ctx.measureText(tooltip.title).width;
+          const padding = 8;
+          const boxX = tooltip.x - textWidth/2 - padding;
+          const boxY = tooltip.y - 35;
+          const boxW = textWidth + padding * 2;
+          const boxH = 20;
+          
+          // Background
+          ctx.fillStyle = 'rgba(20, 20, 25, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 4, boxY);
+          ctx.lineTo(boxX + boxW - 4, boxY);
+          ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + 4);
+          ctx.lineTo(boxX + boxW, boxY + boxH - 4);
+          ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - 4, boxY + boxH);
+          ctx.lineTo(boxX + 4, boxY + boxH);
+          ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - 4);
+          ctx.lineTo(boxX, boxY + 4);
+          ctx.quadraticCurveTo(boxX, boxY, boxX + 4, boxY);
+          ctx.closePath();
+          ctx.fill();
+          
+          // Border
+          const borderColor = tooltip.color || '#d4af37';
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          
+          // Text
+          ctx.fillStyle = '#e0e0e0';
+          ctx.font = '12px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(tooltip.title, tooltip.x, tooltip.y - 20);
+        }
+        
+        // Saturn body
+        drawSaturn();
+        
+        // Hexagram
+        drawHexagram();
+      } catch (e) {
+        console.error('Error in draw():', e);
       }
-      
-      // Saturn body
-      drawSaturn();
-      
-      // Hexagram
-      drawHexagram();
       
       requestAnimationFrame(draw);
     }
@@ -547,6 +557,11 @@
     let tooltip = { show: false, x: 0, y: 0, title: '' };
     
     function drawMoon(moon) {
+      // Validate moon has required properties
+      if (!moon || !moon.ring || typeof moon.orbitPosition !== 'number') {
+        return;
+      }
+      
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
       
@@ -578,17 +593,19 @@
       ctx.stroke();
       
       // Subtasks
-      moon.subtasks.forEach((subtask, i) => {
-        const trailAngle = angle - (i + 1) * 0.15;
-        const trailDist = 25 + i * 8;
-        const tx = x + Math.cos(trailAngle) * trailDist;
-        const ty = y + Math.sin(trailAngle) * trailDist;
-        
-        ctx.beginPath();
-        ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
-        ctx.fillStyle = subtask.completed ? '#4a9' : color + '99';
-        ctx.fill();
-      });
+      if (moon.subtasks && Array.isArray(moon.subtasks)) {
+        moon.subtasks.forEach((subtask, i) => {
+          const trailAngle = angle - (i + 1) * 0.15;
+          const trailDist = 25 + i * 8;
+          const tx = x + Math.cos(trailAngle) * trailDist;
+          const ty = y + Math.sin(trailAngle) * trailDist;
+          
+          ctx.beginPath();
+          ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = subtask.completed ? '#4a9' : color + '99';
+          ctx.fill();
+        });
+      }
     }
     
     function drawSaturn() {
@@ -847,7 +864,8 @@
       window.onresize = resize;
       loadGoals();
       renderGoals();
-      draw();
+      // Start animation loop
+      requestAnimationFrame(draw);
     };
   </script>
 </body>
