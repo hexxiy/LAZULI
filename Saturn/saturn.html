@@ -560,7 +560,7 @@
         drawStarField();
         
         // Rings
-        rings.forEach((ring, i) => drawRing(ring, i === 0));
+        rings.forEach((ring, i) => drawRing(ring, i === 0, i === 2));
         
         // Moons (with error handling)
         goals.filter(g => g.status === 'active').forEach(moon => {
@@ -634,7 +634,7 @@
       }
     }
     
-    function drawRing(ring, isInner) {
+    function drawRing(ring, isInner, isOuter) {
       ctx.beginPath();
       ctx.arc(centerX, centerY, ring.radius, 0, Math.PI * 2);
       ctx.strokeStyle = isInner ? 'rgba(255, 255, 255, 0.15)' : 'rgba(255, 255, 255, 0.08)';
@@ -655,15 +655,17 @@
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.stroke();
         
-        // Month label
-        const labelR = ring.radius + 20;
-        const lx = centerX + Math.cos(angle) * labelR;
-        const ly = centerY + Math.sin(angle) * labelR;
-        ctx.font = '10px Segoe UI, sans-serif';
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(months[i], lx, ly);
+        // Month label only on outer ring
+        if (isOuter) {
+          const labelR = ring.radius + 20;
+          const lx = centerX + Math.cos(angle) * labelR;
+          const ly = centerY + Math.sin(angle) * labelR;
+          ctx.font = '10px Segoe UI, sans-serif';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(months[i], lx, ly);
+        }
       }
     }
     
