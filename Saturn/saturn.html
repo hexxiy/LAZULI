@@ -944,44 +944,69 @@
       const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       
-      ctx.font = 'bold 16px Segoe UI, sans-serif';
+      // Saturn planet body
+      const gradient = ctx.createRadialGradient(
+        centerX - 20, centerY - 20, 0,
+        centerX, centerY, saturnRadius * 0.6
+      );
+      gradient.addColorStop(0, '#5a5a62');
+      gradient.addColorStop(0.5, '#3a3a42');
+      gradient.addColorStop(1, '#1a1a1f');
+      
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, saturnRadius * 0.6, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.strokeStyle = '#3a3a42';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      
+      // Saturn's rings (elliptical for perspective)
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.scale(1, 0.4); // Flatten for perspective
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, saturnRadius * 0.8, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(180, 160, 140, 0.3)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, saturnRadius * 1.0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(160, 140, 120, 0.25)';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      
+      ctx.restore();
+      
+      // Date and time text
+      ctx.font = 'bold 14px Segoe UI, sans-serif';
       ctx.fillStyle = '#d4af37';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(dateStr, centerX, centerY - 10);
+      ctx.fillText(dateStr, centerX, centerY - 8);
       
-      ctx.font = '14px Segoe UI, sans-serif';
+      ctx.font = '12px Segoe UI, sans-serif';
       ctx.fillStyle = '#888';
-      ctx.fillText(timeStr, centerX, centerY + 10);
+      ctx.fillText(timeStr, centerX, centerY + 8);
     }
     
     function drawHexagram() {
-      const size = 35;
+      const size = 30;
       const points = 6;
       
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(Date.now() / 15000);
       
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.6)';
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
       ctx.lineWidth = 1.5;
       
-      // Triangle 1
+      // Single triangle
       ctx.beginPath();
       for (let i = 0; i <= points; i++) {
         const ang = (i / points) * Math.PI * 2 - Math.PI / 2;
-        const x = Math.cos(ang) * size;
-        const y = Math.sin(ang) * size;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-      
-      // Triangle 2
-      ctx.beginPath();
-      for (let i = 0; i <= points; i++) {
-        const ang = (i / points) * Math.PI * 2 - Math.PI / 2 + Math.PI / points;
         const x = Math.cos(ang) * size;
         const y = Math.sin(ang) * size;
         if (i === 0) ctx.moveTo(x, y);
