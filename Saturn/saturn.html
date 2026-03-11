@@ -401,12 +401,16 @@
     </aside>
   </div>
   
-  <div class="modal-overlay" id="modal" style="display: none;">
+    <div class="modal-overlay" id="modal" style="display: none;">
     <div class="modal" onclick="event.stopPropagation()">
       <h2>Add New Goal</h2>
       <p class="ring-info" id="modalRingInfo">Adding to: inner ring</p>
       <form id="addGoalForm">
         <input type="text" name="title" id="goalTitle" placeholder="Goal title... (optional)" autofocus />
+        <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px;">
+          <label style="font-size: 12px; color: #888;">Color:</label>
+          <input type="color" name="color" id="goalColor" value="#f44" style="width: 40px; height: 30px; border: none; cursor: pointer;" />
+        </div>
         <div style="margin-top: 12px;">
           <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Deadline (optional)</label>
           <input type="date" name="deadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
@@ -474,12 +478,13 @@
       return dayOfMonth;
     }
     
-    function addGoal(title, ring, deadline = null) {
+    function addGoal(title, ring, deadline = null, color = null) {
       // Generate default title if empty
       if (!title || !title.trim()) {
         title = 'GOAL ' + ring.toUpperCase();
       }
       const now = new Date();
+      const goalColor = color || ringColors[ring] || '#f44';
       const newGoal = {
         id: generateId(),
         title: title.trim(),
@@ -490,7 +495,7 @@
         brightness: 0.8,
         size: 'normal',
         deadline: deadline,
-        color: ringColors[ring] || '#f44',
+        color: goalColor,
         createdAt: now.toISOString(),
         completedAt: null
       };
@@ -1104,6 +1109,9 @@
     function openModal(ring) {
       selectedRing = ring;
       document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
+      // Set default color based on ring
+      const defaultColor = ringColors[ring] || '#f44';
+      document.getElementById('goalColor').value = defaultColor;
       document.getElementById('modal').style.display = 'flex';
       document.querySelector('.modal input').focus();
     }
@@ -1117,7 +1125,8 @@
       const form = e.target;
       const title = form.title.value.trim();
       const deadline = form.deadline.value || null;
-      addGoal(title, selectedRing, deadline);
+      const color = form.color.value || ringColors[selectedRing] || '#f44';
+      addGoal(title, selectedRing, deadline, color);
       closeModal();
       form.title.value = '';
       form.deadline.value = '';
