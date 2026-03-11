@@ -469,6 +469,7 @@
         title = 'GOAL ' + ring.toUpperCase();
       }
       const now = new Date();
+      const defaultColor = ringColors[ring] || '#d4af37';
       const newGoal = {
         id: generateId(),
         title: title.trim(),
@@ -479,7 +480,7 @@
         brightness: 0.8,
         size: 'normal',
         deadline: deadline,
-        color: null,
+        color: defaultColor,
         createdAt: now.toISOString(),
         completedAt: null
       };
@@ -760,9 +761,13 @@
     }
     
     const ringColors = {
-      inner: '#4af',
-      middle: '#fa4',
-      outer: '#a4f'
+      inner: '#f44',  // red
+      '2': '#f84',    // orange
+      '3': '#dd4',    // yellow
+      '4': '#4a9',    // green
+      '5': '#4af',    // blue
+      '6': '#64f',    // indigo
+      outer: '#a4f'   // violet
     };
     
     let hoveredMoon = null;
