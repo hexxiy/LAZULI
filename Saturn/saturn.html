@@ -532,25 +532,20 @@
     const ctx = canvas.getContext('2d');
     let width, height, centerX, centerY;
     let saturnRadius = 120;
-    let ringSpacing = 80;
+    let ringSpacing = 70;
+    
+    const NUM_RINGS = 7;
     
     function getRings() {
-      const activeGoalsList = goals.filter(g => g.status === 'active');
-      if (activeGoalsList.length === 0) {
-        return [
-          { name: 'default', label: 'Goals', radius: saturnRadius + ringSpacing * 0.5 }
-        ];
-      }
-      const uniqueRings = [...new Set(activeGoalsList.map(g => g.ring).filter(r => r))];
-      console.log('Active goals:', activeGoalsList.length, 'Unique rings:', uniqueRings);
-      return uniqueRings.map((name, i) => ({
+      const ringNames = ['inner', '2', '3', '4', '5', '6', 'outer'];
+      return ringNames.map((name, i) => ({
         name,
         label: name.charAt(0).toUpperCase() + name.slice(1),
         radius: saturnRadius + ringSpacing * (i + 0.5)
       }));
     }
     
-    let rings = [];
+    let rings = getRings();
     
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -564,9 +559,6 @@
     
     function draw() {
       try {
-        // Update rings dynamically
-        rings = getRings();
-        
         // Clear
         ctx.fillStyle = '#050508';
         ctx.fillRect(0, 0, width, height);
@@ -1099,7 +1091,7 @@
       }
       
       // Check for deadline hover first
-      const currentRings = getRings();
+      const currentRings = rings;
       let overDeadline = null;
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
@@ -1147,7 +1139,7 @@
         // Check if over ring to add goal
         const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
         let overRing = false;
-        const currentRings = getRings();
+        const currentRings = rings;
         for (const ring of currentRings) {
           if (Math.abs(dist - ring.radius) < 15) {
             overRing = true;
@@ -1160,7 +1152,7 @@
     
     canvas.onmouseup = function(e) {
       // Get latest rings for drop detection
-      const currentRings = getRings();
+      const currentRings = rings;
       
       if (dragDeadline) {
         dragDeadline = null;
@@ -1227,7 +1219,7 @@
       dragStartPos = { x: mx, y: my };
       hadDragged = false;
       
-      const currentRings = getRings();
+      const currentRings = rings;
       
       // Check for deadline drag first
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
@@ -1283,7 +1275,7 @@
       const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       
       // Get latest rings
-      const currentRings = getRings();
+      const currentRings = rings;
       for (const ring of currentRings) {
         if (Math.abs(dist - ring.radius) < 15) {
           openModal(ring.name);
