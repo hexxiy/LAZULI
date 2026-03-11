@@ -321,6 +321,22 @@
 
   <script>
     // ============================================
+    // UTILITIES
+    // ============================================
+    function generateId() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'id-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+    }
+    
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+    
+    // ============================================
     // DATA STORE
     // ============================================
     const STORAGE_KEY = 'saturn-goals-v1';
@@ -341,7 +357,7 @@
     
     function addGoal(title, ring, deadline = null) {
       goals.push({
-        id: crypto.randomUUID(),
+        id: generateId(),
         title,
         ring,
         orbitPosition: Math.random(),
@@ -377,10 +393,11 @@
     
     function addSubtask(goalId, title) {
       const goal = goals.find(g => g.id === goalId);
-      if (goal) {
+      const trimmedTitle = title.trim();
+      if (goal && trimmedTitle) {
         goal.subtasks.push({
-          id: crypto.randomUUID(),
-          title,
+          id: generateId(),
+          title: trimmedTitle,
           completed: false
         });
         saveGoals();
@@ -698,13 +715,13 @@
                 <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
               </div>
             </div>
-            <h3 class="goal-title">${goal.title}</h3>
+            <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
             ${goal.deadline ? `<div class="goal-deadline">📅 Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
             <div class="subtasks">
               ${goal.subtasks.map(s => `
                 <div class="subtask ${s.completed ? 'completed' : ''}" onclick="toggleSubtask('${goal.id}', '${s.id}')">
                   <span>${s.completed ? '☑' : '☐'}</span>
-                  ${s.title}
+                  ${escapeHtml(s.title)}
                 </div>
               `).join('')}
               <div class="add-subtask">
@@ -731,7 +748,7 @@
               <span class="goal-ring completed">★ Star</span>
               <span class="completion-date">${new Date(goal.completedAt).toLocaleDateString()}</span>
             </div>
-            <h3 class="goal-title">${goal.title}</h3>
+            <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
           </div>
         `).join('');
       }
@@ -771,6 +788,12 @@
     document.getElementById('modal').onclick = function(e) {
       if (e.target === this) closeModal();
     };
+    
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
     
     // Canvas hover handler
     canvas.onmousemove = function(e) {

@@ -140,7 +140,7 @@
     
     // Draw glow
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
-    gradient.addColorStop(0, `rgba(212, 175, 55, ${moon.brightness * 0.5})`);
+    gradient.addColorStop(0, `${color}66`);
     gradient.addColorStop(1, 'rgba(212, 175, 55, 0)');
     ctx.beginPath();
     ctx.arc(x, y, size * 2, 0, Math.PI * 2);
