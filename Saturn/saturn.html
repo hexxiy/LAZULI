@@ -534,11 +534,21 @@
     let saturnRadius = 120;
     let ringSpacing = 80;
     
-    const rings = [
-      { name: 'inner', label: 'This Week', radius: saturnRadius + ringSpacing * 0.5 },
-      { name: 'middle', label: 'This Month', radius: saturnRadius + ringSpacing * 1.5 },
-      { name: 'outer', label: 'Long Horizon', radius: saturnRadius + ringSpacing * 2.5 }
-    ];
+    function getRings() {
+      const uniqueRings = [...new Set(goals.filter(g => g.status === 'active').map(g => g.ring).filter(r => r))];
+      if (uniqueRings.length === 0) {
+        return [
+          { name: 'default', label: 'Goals', radius: saturnRadius + ringSpacing * 0.5 }
+        ];
+      }
+      return uniqueRings.map((name, i) => ({
+        name,
+        label: name.charAt(0).toUpperCase() + name.slice(1),
+        radius: saturnRadius + ringSpacing * (i + 0.5)
+      }));
+    }
+    
+    let rings = getRings();
     
     function resize() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -552,6 +562,9 @@
     
     function draw() {
       try {
+        // Update rings dynamically
+        rings = getRings();
+        
         // Clear
         ctx.fillStyle = '#050508';
         ctx.fillRect(0, 0, width, height);
@@ -560,7 +573,7 @@
         drawStarField();
         
         // Rings
-        rings.forEach((ring, i) => drawRing(ring, i === 0, i === 2));
+        rings.forEach((ring, i) => drawRing(ring, i === 0, i === rings.length - 1));
         
         // Moons (with error handling)
         goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
@@ -1131,7 +1144,8 @@
         // Check if over ring to add goal
         const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
         let overRing = false;
-        for (const ring of rings) {
+        const currentRings = getRings();
+        for (const ring of currentRings) {
           if (Math.abs(dist - ring.radius) < 15) {
             overRing = true;
             break;
@@ -1202,10 +1216,20 @@
         
         for (const ring of rings) {
           if (Math.abs(dist - ring.radius) < 20) {
-            // Move goal to new ring
-            const goal = goals.find(g => g.id === dragGoal.id);
-            if (goal) {
-              goal.ring = ring.name;
+            const draggedGoal = goals.find(g => g.id === dragGoal.id);
+            if (draggedGoal) {
+              // Check if there's another goal on this ring
+              const otherGoal = goals.find(g => g.id !== draggedGoal.id && g.ring === ring.name && g.status === 'active');
+              
+              if (otherGoal) {
+                // Swap positions
+                const tempOrbit = otherGoal.orbitPosition;
+                otherGoal.orbitPosition = draggedGoal.orbitPosition;
+                draggedGoal.orbitPosition = tempOrbit;
+              } else {
+                // Move goal to new ring
+                draggedGoal.ring = ring.name;
+              }
               saveGoals();
               renderGoals();
             }
@@ -1245,7 +1269,9 @@
       const y = e.clientY - rect.top;
       const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       
-      for (const ring of rings) {
+      // Get latest rings
+      const currentRings = getRings();
+      for (const ring of currentRings) {
         if (Math.abs(dist - ring.radius) < 15) {
           openModal(ring.name);
           return;
