@@ -690,6 +690,8 @@
     let dragPos = null;
     let dragDeadline = null;
     let isDragging = false;
+    let hadDragged = false;
+    let dragStartPos = null;
     
     function hexToRgba(hex, alpha) {
       // Handle short hex like #fa4
@@ -1047,6 +1049,7 @@
       
       // Handle deadline dragging
       if (dragDeadline) {
+        hadDragged = true;
         const angle = Math.atan2(my - centerY, mx - centerX);
         const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
         
@@ -1067,6 +1070,14 @@
       
       // Handle moon dragging
       if (dragGoal) {
+        // Check if moved significantly
+        if (dragStartPos) {
+          const dx = mx - dragStartPos.x;
+          const dy = my - dragStartPos.y;
+          if (Math.sqrt(dx*dx + dy*dy) > 5) {
+            hadDragged = true;
+          }
+        }
         dragPos = { x: mx, y: my };
         canvas.style.cursor = 'grabbing';
         return;
@@ -1136,6 +1147,9 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       
+      dragStartPos = { x: mx, y: my };
+      hadDragged = false;
+      
       // Check for deadline drag first
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
         const ring = rings.find(r => r.name === goal.ring);
@@ -1204,6 +1218,7 @@
       }
       
       isDragging = false;
+      dragStartPos = null;
     };
     
     canvas.onmouseleave = function() {
@@ -1211,12 +1226,19 @@
       dragPos = null;
       dragDeadline = null;
       isDragging = false;
+      dragStartPos = null;
+      hadDragged = false;
     };
     
     // Canvas click handler
     canvas.onclick = function(e) {
       // Don't create goal if we were dragging
-      if (isDragging) return;
+      if (hadDragged) {
+        hadDragged = false;
+        return;
+      }
+      
+      hadDragged = false;
       
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
