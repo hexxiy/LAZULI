@@ -943,6 +943,10 @@
     }
     
     function drawSaturn() {
+      // Get inner ring radius for scaling reference
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      
       // Draw date and time at center
       const now = new Date();
       const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -950,15 +954,15 @@
       
       // Saturn planet body
       const gradient = ctx.createRadialGradient(
-        centerX - 20, centerY - 20, 0,
-        centerX, centerY, saturnRadius * 0.6
+        centerX - planetRadius * 0.3, centerY - planetRadius * 0.3, 0,
+        centerX, centerY, planetRadius
       );
       gradient.addColorStop(0, '#5a5a62');
       gradient.addColorStop(0.5, '#3a3a42');
       gradient.addColorStop(1, '#1a1a1f');
       
       ctx.beginPath();
-      ctx.arc(centerX, centerY, saturnRadius * 0.6, 0, Math.PI * 2);
+      ctx.arc(centerX, centerY, planetRadius, 0, Math.PI * 2);
       ctx.fillStyle = gradient;
       ctx.fill();
       ctx.strokeStyle = '#3a3a42';
@@ -970,13 +974,13 @@
       ctx.translate(centerX, centerY);
       
       ctx.beginPath();
-      ctx.arc(0, 0, saturnRadius * 0.8, 0, Math.PI * 2);
+      ctx.arc(0, 0, planetRadius * 1.3, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(180, 160, 140, 0.3)';
       ctx.lineWidth = 6;
       ctx.stroke();
       
       ctx.beginPath();
-      ctx.arc(0, 0, saturnRadius * 1.0, 0, Math.PI * 2);
+      ctx.arc(0, 0, planetRadius * 1.6, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(160, 140, 120, 0.25)';
       ctx.lineWidth = 10;
       ctx.stroke();
