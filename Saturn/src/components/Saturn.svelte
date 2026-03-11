@@ -67,9 +67,13 @@
       drawRing(ring.radius, i === 0);
     });
     
-    // Draw moons
+    // Draw moons (with error handling)
     $activeGoals.forEach(moon => {
-      drawMoon(moon);
+      try {
+        drawMoon(moon);
+      } catch (e) {
+        console.error('Error drawing moon:', e);
+      }
     });
     
     // Draw Saturn body

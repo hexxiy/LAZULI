@@ -32,10 +32,10 @@ function createGoalsStore() {
     add(goal) {
       update(goalsList => {
         const newGoal = {
-          id: crypto.randomUUID(),
+          id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now(),
           title: goal.title,
           ring: goal.ring,
-          orbitPosition: goal.orbitPosition || Math.random(),
+          orbitPosition: (goal.orbitPosition !== undefined && goal.orbitPosition !== null) ? goal.orbitPosition : Math.random(),
           subtasks: [],
           status: 'active',
           brightness: 0.8,
@@ -85,14 +85,16 @@ function createGoalsStore() {
     },
     
     addSubtask(goalId, subtaskTitle) {
+      const trimmedTitle = subtaskTitle.trim();
+      if (!trimmedTitle) return;
       update(goalsList => {
         const updated = goalsList.map(g => {
           if (g.id === goalId) {
             return {
               ...g,
               subtasks: [...g.subtasks, {
-                id: crypto.randomUUID(),
-                title: subtaskTitle,
+                id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2) + Date.now(),
+                title: trimmedTitle,
                 completed: false
               }]
             };
