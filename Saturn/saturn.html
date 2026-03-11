@@ -420,19 +420,28 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
     }
     
+    function dateToOrbitPosition(date) {
+      const d = new Date(date);
+      const month = d.getMonth();
+      const day = d.getDate();
+      const dayOfMonth = (month * 30 + day) / 365;
+      return dayOfMonth;
+    }
+    
     function addGoal(title, ring, deadline = null) {
+      const now = new Date();
       const newGoal = {
         id: generateId(),
         title,
         ring,
-        orbitPosition: Math.random(),
+        orbitPosition: dateToOrbitPosition(now),
         subtasks: [],
         status: 'active',
         brightness: 0.8,
         size: 'normal',
         deadline: deadline,
         color: null,
-        createdAt: new Date().toISOString(),
+        createdAt: now.toISOString(),
         completedAt: null
       };
       goals.push(newGoal);
@@ -632,17 +641,29 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
-      // Tick marks
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      
+      // Tick marks and month labels
       for (let i = 0; i < 12; i++) {
         const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
-        const innerR = ring.radius - 4;
-        const outerR = ring.radius + 4;
+        const innerR = ring.radius - 8;
+        const outerR = ring.radius + 8;
         
         ctx.beginPath();
         ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
         ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.stroke();
+        
+        // Month label
+        const labelR = ring.radius + 20;
+        const lx = centerX + Math.cos(angle) * labelR;
+        const ly = centerY + Math.sin(angle) * labelR;
+        ctx.font = '10px Segoe UI, sans-serif';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(months[i], lx, ly);
       }
     }
     
@@ -675,32 +696,76 @@
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
       
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Calculate waning based on deadline
+      let waning = 1;
+      let deadlineAngle = null;
+      if (moon.deadline) {
+        const now = new Date();
+        const created = moon.createdAt ? new Date(moon.createdAt) : now;
+        const deadline = new Date(moon.deadline);
+        const totalTime = deadline - created;
+        const elapsedTime = now - created;
+        
+        if (totalTime > 0) {
+          waning = Math.max(0.1, 1 - (elapsedTime / totalTime));
+        }
+        
+        // Deadline position on ring
+        deadlineAngle = dateToOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
+      }
+      
+      // Calculate moon size based on waning
+      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
+      const size = baseSize * waning;
+      
+      // Position based on creation date
       const angle = moon.orbitPosition * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
       
-      const color = moon.color || ringColors[moon.ring] || '#d4af37';
-      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
-      const pulse = Math.sin(Date.now() / 1000) * 2;
-      const size = baseSize + (moon.status === 'active' ? pulse : 0);
+      if (size < 1) return; // Don't draw if too small
       
       // Glow
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
-      gradient.addColorStop(0, hexToRgba(color, 0.4));
+      gradient.addColorStop(0, hexToRgba(color, 0.4 * waning));
       gradient.addColorStop(1, 'transparent');
       ctx.beginPath();
       ctx.arc(x, y, size * 2, 0, Math.PI * 2);
       ctx.fillStyle = gradient;
       ctx.fill();
       
-      // Body
+      // Body (waning = filled portion)
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = moon.status === 'stalled' ? '#666' : color;
+      ctx.fillStyle = moon.status === 'stalled' ? '#666' : hexToRgba(color, waning);
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2;
       ctx.stroke();
+      
+      // Draw deadline moon (outline at deadline position)
+      if (deadlineAngle !== null) {
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        // Outer ring for deadline
+        ctx.beginPath();
+        ctx.arc(dx, dy, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        
+        // Inner glow for deadline
+        const deadlineGradient = ctx.createRadialGradient(dx, dy, 0, dx, dy, 16);
+        deadlineGradient.addColorStop(0, hexToRgba(color, 0.3));
+        deadlineGradient.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(dx, dy, 16, 0, Math.PI * 2);
+        ctx.fillStyle = deadlineGradient;
+        ctx.fill();
+      }
       
       // Subtasks
       if (moon.subtasks && Array.isArray(moon.subtasks)) {
@@ -846,7 +911,8 @@
             </div>
             <div id="goal-view-${goal.id}">
               <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
-              ${goal.deadline ? `<div class="goal-deadline">📅 Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
+              ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
             </div>
             <div id="goal-edit-${goal.id}" style="display: none;">
               <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
