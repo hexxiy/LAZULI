@@ -1133,12 +1133,10 @@
       const form = e.target;
       const title = form.title.value.trim();
       const deadline = form.deadline.value || null;
-      if (title) {
-        addGoal(title, selectedRing, deadline);
-        closeModal();
-        form.title.value = '';
-        form.deadline.value = '';
-      }
+      addGoal(title, selectedRing, deadline);
+      closeModal();
+      form.title.value = '';
+      form.deadline.value = '';
     };
     
     document.getElementById('modal').onclick = function(e) {
