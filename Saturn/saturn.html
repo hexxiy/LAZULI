@@ -1111,10 +1111,15 @@
       document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
       // Set default color based on ring - use ring name as key
       const ringKey = String(ring);
+      console.log('openModal ring:', ring, 'ringKey:', ringKey, 'ringColors:', ringColors);
       const defaultColor = ringColors[ringKey] || '#f44';
+      console.log('defaultColor:', defaultColor);
       const colorInput = document.getElementById('goalColor');
       if (colorInput) {
+        console.log('Setting color input value to:', defaultColor);
         colorInput.value = defaultColor;
+      } else {
+        console.log('Color input not found!');
       }
       document.getElementById('modal').style.display = 'flex';
       document.querySelector('.modal input').focus();
