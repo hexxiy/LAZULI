@@ -688,6 +688,8 @@
     let tooltip = { show: false, x: 0, y: 0, title: '' };
     let dragGoal = null;
     let dragPos = null;
+    let dragDeadline = null;
+    let isDragging = false;
     
     function hexToRgba(hex, alpha) {
       // Handle short hex like #fa4
@@ -1043,28 +1045,57 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       
-      // Handle dragging
-      if (dragGoal) {
-        dragPos = { x: mx, y: my };
+      // Handle deadline dragging
+      if (dragDeadline) {
+        const angle = Math.atan2(my - centerY, mx - centerX);
+        const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
         
-        // Check if over a ring
-        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
-        let overRing = null;
-        for (const ring of rings) {
-          if (Math.abs(dist - ring.radius) < 20) {
-            overRing = ring;
-            break;
-          }
-        }
+        // Convert orbit position to date for this year
+        const dayOfYear = Math.floor(newOrbitPos * 365);
+        const deadline = new Date();
+        deadline.setMonth(0);
+        deadline.setDate(dayOfYear + 1);
         
-        if (overRing) {
-          canvas.style.cursor = 'grabbing';
-        } else {
-          canvas.style.cursor = 'grabbing';
+        const goal = goals.find(g => g.id === dragDeadline.id);
+        if (goal) {
+          goal.deadline = deadline.toISOString().split('T')[0];
+          saveGoals();
+          renderGoals();
         }
         return;
       }
       
+      // Handle moon dragging
+      if (dragGoal) {
+        dragPos = { x: mx, y: my };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      
+      // Check for deadline hover first
+      let overDeadline = null;
+      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
+        const ring = rings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+        if (dist < 20) {
+          overDeadline = goal;
+          break;
+        }
+      }
+      
+      if (overDeadline) {
+        tooltip = { show: true, x: mx, y: my, title: 'Drag to change deadline', color: overDeadline.color || ringColors[overDeadline.ring] };
+        canvas.style.cursor = 'ew-resize';
+        return;
+      }
+      
+      // Check for moon hover
       let found = null;
       for (const goal of goals.filter(g => g.status === 'active')) {
         const ring = rings.find(r => r.name === goal.ring);
@@ -1105,6 +1136,25 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       
+      // Check for deadline drag first
+      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
+        const ring = rings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+        if (dist < 20) {
+          dragDeadline = goal;
+          isDragging = true;
+          canvas.style.cursor = 'ew-resize';
+          return;
+        }
+      }
+      
+      // Check for moon drag
       for (const goal of goals.filter(g => g.status === 'active')) {
         const ring = rings.find(r => r.name === goal.ring);
         if (!ring) continue;
@@ -1117,6 +1167,7 @@
         if (dist < 20) {
           dragGoal = goal;
           dragPos = { x: mx, y: my };
+          isDragging = true;
           canvas.style.cursor = 'grabbing';
           return;
         }
@@ -1125,6 +1176,10 @@
     
     // Canvas mouseup to drop
     canvas.onmouseup = function(e) {
+      if (dragDeadline) {
+        dragDeadline = null;
+      }
+      
       if (dragGoal) {
         const rect = canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
@@ -1147,15 +1202,22 @@
         dragGoal = null;
         dragPos = null;
       }
+      
+      isDragging = false;
     };
     
     canvas.onmouseleave = function() {
       dragGoal = null;
       dragPos = null;
+      dragDeadline = null;
+      isDragging = false;
     };
     
     // Canvas click handler
     canvas.onclick = function(e) {
+      // Don't create goal if we were dragging
+      if (isDragging) return;
+      
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
