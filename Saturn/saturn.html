@@ -1026,7 +1026,7 @@
             <div class="goal-header">
               <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
               <div class="goal-actions">
-                <input type="color" class="color-picker" value="${goal.color || '#d4af37'}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
+                <input type="color" class="color-picker" value="${goal.color || ringColors[goal.ring] || '#d4af37'}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
                 <button class="edit-btn" onclick="showEditGoal('${goal.id}')" title="Edit">✎</button>
                 <button class="complete-btn" onclick="completeGoal('${goal.id}')">✓</button>
                 <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
