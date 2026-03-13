@@ -1580,9 +1580,8 @@
       const { x, y } = screenToScaled(sx, sy);
       
       // Check if clicked on creation date star
-      const currentRings = rings;
       for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
-        const ring = currentRings.find(r => r.name === goal.ring);
+        const ring = rings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
         const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
@@ -1600,7 +1599,6 @@
       const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       
       // Get latest rings
-      const currentRings = rings;
       for (const ring of currentRings) {
         if (Math.abs(dist - ring.radius) < 15) {
           // Check if this ring already has any goal
