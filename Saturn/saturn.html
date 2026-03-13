@@ -1422,9 +1422,8 @@
               deadlineDate.setDate(deadlineDay + 1);
               draggedGoal.deadline = deadlineDate.toISOString().split('T')[0];
               
-              // Return moon to creation date (current date)
+              // Move moon to current date (keep creation date)
               draggedGoal.orbitPosition = currentOrbitPos;
-              draggedGoal.createdAt = now.toISOString();
             } else {
               // Update creation date based on new position
               draggedGoal.orbitPosition = newOrbitPos;
