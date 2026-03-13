@@ -662,6 +662,9 @@
         // Rings
         rings.forEach((ring, i) => drawRing(ring, i === 0, i === rings.length - 1));
         
+        // Draw current date indicator
+        drawCurrentDate();
+        
         // Moons (with error handling)
         goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
@@ -810,6 +813,33 @@
       const g = parseInt(hex.slice(3, 5), 16);
       const b = parseInt(hex.slice(5, 7), 16);
       return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    
+    function drawCurrentDate() {
+      const now = new Date();
+      const currentOrbit = dateToOrbitPosition(now);
+      const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+      
+      // Draw current date indicator on each ring
+      rings.forEach(ring => {
+        const x = centerX + Math.cos(angle) * ring.radius;
+        const y = centerY + Math.sin(angle) * ring.radius;
+        
+        // Small triangle indicator
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle + Math.PI / 2);
+        
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(-4, 4);
+        ctx.lineTo(4, 4);
+        ctx.closePath();
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+        
+        ctx.restore();
+      });
     }
     
     function drawMoon(moon) {
@@ -1281,10 +1311,13 @@
         const { x: mx, y: my } = screenToScaled(sx, sy);
         const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
         
+        let handled = false;
+        
+        // Check if dropped on a ring
         for (const ring of currentRings) {
           if (Math.abs(dist - ring.radius) < 20) {
             const draggedGoal = goals.find(g => g.id === dragGoal.id);
-            if (draggedGoal) {
+            if (draggedGoal && ring.name !== draggedGoal.ring) {
               // Check if there's another goal on this ring at similar position
               const positionThreshold = 0.05;
               const otherGoal = goals.find(g => 
@@ -1305,8 +1338,29 @@
               }
               saveGoals();
               renderGoals();
+              handled = true;
             }
             break;
+          }
+        }
+        
+        // If not dropped on a different ring, update orbit position based on angle
+        if (!handled) {
+          const draggedGoal = goals.find(g => g.id === dragGoal.id);
+          if (draggedGoal) {
+            const angle = Math.atan2(my - centerY, mx - centerX);
+            const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
+            draggedGoal.orbitPosition = newOrbitPos;
+            
+            // Update creation date based on new position
+            const dayOfYear = Math.floor(newOrbitPos * 365);
+            const newDate = new Date();
+            newDate.setMonth(0);
+            newDate.setDate(dayOfYear + 1);
+            draggedGoal.createdAt = newDate.toISOString();
+            
+            saveGoals();
+            renderGoals();
           }
         }
         
