@@ -1311,13 +1311,16 @@
         return;
       }
       
-      // Check for moon hover
+      // Check for moon hover (always at current date)
+      const nowHover = new Date();
+      const currentOrbitHover = dateToOrbitPosition(nowHover);
+      
       let found = null;
       for (const goal of goals.filter(g => g.status === 'active')) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
-        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
+        const angle = currentOrbitHover * Math.PI * 2 - Math.PI / 2;
         const gx = centerX + Math.cos(angle) * ring.radius;
         const gy = centerY + Math.sin(angle) * ring.radius;
         
@@ -1481,12 +1484,15 @@
         }
       }
       
-      // Check for moon drag
+      // Check for moon drag (always at current date)
+      const now = new Date();
+      const currentOrbit = dateToOrbitPosition(now);
+      
       for (const goal of goals.filter(g => g.status === 'active')) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
-        const angle = goal.orbitPosition * Math.PI * 2 - Math.PI / 2;
+        const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
         const gx = centerX + Math.cos(angle) * ring.radius;
         const gy = centerY + Math.sin(angle) * ring.radius;
         
