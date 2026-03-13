@@ -820,26 +820,24 @@
       const currentOrbit = dateToOrbitPosition(now);
       const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       
-      // Draw current date indicator on each ring
-      rings.forEach(ring => {
-        const x = centerX + Math.cos(angle) * ring.radius;
-        const y = centerY + Math.sin(angle) * ring.radius;
-        
-        // Small triangle indicator
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle + Math.PI / 2);
-        
-        ctx.beginPath();
-        ctx.moveTo(0, -8);
-        ctx.lineTo(-4, 4);
-        ctx.lineTo(4, 4);
-        ctx.closePath();
-        ctx.fillStyle = '#fff';
-        ctx.fill();
-        
-        ctx.restore();
-      });
+      // Draw dotted line from center through all rings extending past outer ring
+      const outerRing = rings[rings.length - 1];
+      const lineEnd = outerRing ? outerRing.radius + 30 : 400;
+      
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 1;
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(
+        centerX + Math.cos(angle) * lineEnd,
+        centerY + Math.sin(angle) * lineEnd
+      );
+      ctx.stroke();
+      
+      ctx.restore();
     }
     
     function drawMoon(moon) {
