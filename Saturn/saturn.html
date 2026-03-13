@@ -860,36 +860,59 @@
       
       const color = moon.color || ringColors[moon.ring] || '#d4af37';
       
+      // Check if creation date is before Jan 1 of current year
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const jan1 = new Date(currentYear, 0, 1);
+      const created = new Date(moon.createdAt);
+      const isPastYear = created < jan1;
+      
       // Position at creation date
       const creationOrbit = dateToOrbitPosition(moon.createdAt);
       const angle = creationOrbit * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
       
-      // Draw 4-pointed star
+      // Draw 4-pointed star (outline if past year, filled if current year)
       const starSize = 12;
       
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle + Math.PI / 2);
       
+      // First diagonal
       ctx.beginPath();
       ctx.moveTo(0, -starSize);
       ctx.lineTo(starSize * 0.3, 0);
       ctx.lineTo(0, starSize);
       ctx.lineTo(-starSize * 0.3, 0);
       ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
       
+      if (isPastYear) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      
+      // Second diagonal
       ctx.beginPath();
       ctx.moveTo(-starSize, 0);
       ctx.lineTo(0, -starSize * 0.3);
       ctx.lineTo(starSize, 0);
       ctx.lineTo(0, starSize * 0.3);
       ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
+      
+      if (isPastYear) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
       
       ctx.restore();
     }
