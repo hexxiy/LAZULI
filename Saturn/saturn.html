@@ -545,14 +545,17 @@
       if (goal) {
         const newTitle = document.getElementById('edit-title-' + id).value.trim();
         const newStart = document.getElementById('edit-start-' + id).value;
-        const newDeadline = document.getElementById('edit-deadline-' + id).value || null;
+        const deadlineInput = document.getElementById('edit-deadline-' + id).value;
         if (newTitle) {
           goal.title = newTitle;
           if (newStart) {
             goal.createdAt = newStart + 'T00:00:00.000Z';
             goal.orbitPosition = dateToOrbitPosition(newStart);
           }
-          goal.deadline = newDeadline;
+          // Only update deadline if a new value is provided
+          if (deadlineInput) {
+            goal.deadline = deadlineInput;
+          }
           saveGoals();
           renderGoals();
         }
