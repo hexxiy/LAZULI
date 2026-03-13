@@ -812,8 +812,6 @@
     let dragGoal = null;
     let dragPos = null;
     let dragDeadline = null;
-    let dragCreation = null;
-    let dragCreationStartOrbit = null;
     let isDragging = false;
     let hadDragged = false;
     let dragStartPos = null;
@@ -1279,52 +1277,6 @@
       const sy = e.clientY - rect.top;
       const { x: mx, y: my } = screenToScaled(sx, sy);
       
-      // Handle creation date star dragging
-      if (dragCreation) {
-        hadDragged = true;
-        
-        // Calculate angle and new orbit position
-        const rect = canvas.getBoundingClientRect();
-        const screenX = e.clientX - rect.left;
-        const screenY = e.clientY - rect.top;
-        const screenCenterX = canvas.width / 2;
-        const angle = Math.atan2(screenY - screenCenterY, screenX - screenCenterX);
-        const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
-        
-        const goal = goals.find(g => g.id === dragCreation.id);
-        if (goal && dragCreationStartOrbit !== null) {
-          const now = new Date();
-          const startYear = new Date(goal.createdAt).getFullYear();
-          
-          // Determine direction: counter-clockwise means going backwards in time
-          // Moving counter-clockwise: orbit decreases OR wraps from low to high
-          const isCounterClockwise = newOrbitPos < dragCreationStartOrbit || 
-            (dragCreationStartOrbit < 0.1 && newOrbitPos > 0.9);
-          
-          let year = startYear;
-          if (isCounterClockwise) {
-            year = startYear - 1;
-          }
-          
-          const dayOfYear = Math.floor(newOrbitPos * 365);
-          let newDate = new Date(year, 0, dayOfYear + 1);
-          
-          // Can't go past current date
-          if (newDate > now) {
-            newDate = new Date(now);
-            year = now.getFullYear();
-          }
-          
-          goal.createdAt = newDate.toISOString();
-          goal.orbitPosition = newOrbitPos;
-          saveGoals();
-          renderGoals();
-        }
-        
-        canvas.style.cursor = 'grabbing';
-        return;
-      }
-      
       // Handle deadline dragging
       if (dragDeadline) {
         hadDragged = true;
@@ -1403,8 +1355,10 @@
       }
       
       if (overCreation) {
-        tooltip = { show: true, x: mx, y: my, title: 'Drag to change creation date', color: overCreation.color || ringColors[overCreation.ring] };
-        canvas.style.cursor = 'grab';
+        const created = new Date(overCreation.createdAt);
+        const dateStr = created.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        tooltip = { show: true, x: mx, y: my, title: 'Created: ' + dateStr, color: overCreation.color || ringColors[overCreation.ring] };
+        canvas.style.cursor = 'default';
         return;
       }
       
@@ -1450,11 +1404,6 @@
     canvas.onmouseup = function(e) {
       // Get latest rings for drop detection
       const currentRings = rings;
-      
-      if (dragCreation) {
-        dragCreation = null;
-        dragCreationStartOrbit = null;
-      }
       
       if (dragDeadline) {
         dragDeadline = null;
@@ -1550,8 +1499,6 @@
       dragGoal = null;
       dragPos = null;
       dragDeadline = null;
-      dragCreation = null;
-      dragCreationStartOrbit = null;
       isDragging = false;
       dragStartPos = null;
       hadDragged = false;
@@ -1568,25 +1515,6 @@
       hadDragged = false;
       
       const currentRings = rings;
-      
-      // Check for creation date star drag
-      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
-        const ring = currentRings.find(r => r.name === goal.ring);
-        if (!ring) continue;
-        
-        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
-        const cx = centerX + Math.cos(creationAngle) * ring.radius;
-        const cy = centerY + Math.sin(creationAngle) * ring.radius;
-        
-        const dist = Math.sqrt((mx - cx) ** 2 + (my - cy) ** 2);
-        if (dist < 20) {
-          dragCreation = goal;
-          dragCreationStartOrbit = goal.orbitPosition;
-          isDragging = true;
-          canvas.style.cursor = 'grabbing';
-          return;
-        }
-      }
       
       // Check for deadline drag
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
