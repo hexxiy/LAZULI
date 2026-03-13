@@ -665,6 +665,15 @@
         // Draw current date indicator
         drawCurrentDate();
         
+        // Draw creation dates as stars (behind moons)
+        goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+          try {
+            drawCreationDate(moon);
+          } catch (e) {
+            console.error('Error drawing creation date:', e);
+          }
+        });
+        
         // Moons (with error handling)
         goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
@@ -840,6 +849,48 @@
       ctx.restore();
     }
     
+    function drawCreationDate(moon) {
+      if (!moon || !moon.ring || !moon.createdAt) return;
+      
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Position at creation date
+      const creationOrbit = dateToOrbitPosition(moon.createdAt);
+      const angle = creationOrbit * Math.PI * 2 - Math.PI / 2;
+      const x = centerX + Math.cos(angle) * ring.radius;
+      const y = centerY + Math.sin(angle) * ring.radius;
+      
+      // Draw 4-pointed star
+      const starSize = 12;
+      
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + Math.PI / 2);
+      
+      ctx.beginPath();
+      ctx.moveTo(0, -starSize);
+      ctx.lineTo(starSize * 0.3, 0);
+      ctx.lineTo(0, starSize);
+      ctx.lineTo(-starSize * 0.3, 0);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      
+      ctx.beginPath();
+      ctx.moveTo(-starSize, 0);
+      ctx.lineTo(0, -starSize * 0.3);
+      ctx.lineTo(starSize, 0);
+      ctx.lineTo(0, starSize * 0.3);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      
+      ctx.restore();
+    }
+    
     function drawMoon(moon) {
       // Validate moon has required properties
       if (!moon || !moon.ring || typeof moon.orbitPosition !== 'number') {
@@ -873,8 +924,10 @@
       const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
       const size = baseSize * waning;
       
-      // Position based on creation date
-      const angle = moon.orbitPosition * Math.PI * 2 - Math.PI / 2;
+      // Position always at current date
+      const now = new Date();
+      const currentOrbit = dateToOrbitPosition(now);
+      const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
       
