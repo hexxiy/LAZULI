@@ -1367,9 +1367,6 @@
               draggedGoal.orbitPosition = currentOrbitPos;
               draggedGoal.createdAt = now.toISOString();
             } else {
-              // If dragged back before current date, clear deadline
-              draggedGoal.deadline = null;
-              
               // Update creation date based on new position
               draggedGoal.orbitPosition = newOrbitPos;
               const dayOfYear = Math.floor(newOrbitPos * 365);
