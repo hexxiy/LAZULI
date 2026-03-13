@@ -1348,6 +1348,25 @@
           if (draggedGoal) {
             const angle = Math.atan2(my - centerY, mx - centerX);
             const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
+            
+            // Get current date position
+            const now = new Date();
+            const currentOrbitPos = dateToOrbitPosition(now);
+            
+            // If dragging past current date and no deadline exists, create one
+            // If dragging past current date and deadline exists, update it
+            if (newOrbitPos > currentOrbitPos) {
+              // Create/update deadline based on position
+              const deadlineDay = Math.floor(newOrbitPos * 365);
+              const deadlineDate = new Date();
+              deadlineDate.setMonth(0);
+              deadlineDate.setDate(deadlineDay + 1);
+              draggedGoal.deadline = deadlineDate.toISOString().split('T')[0];
+            } else {
+              // If dragged back before current date, clear deadline
+              draggedGoal.deadline = null;
+            }
+            
             draggedGoal.orbitPosition = newOrbitPos;
             
             // Update creation date based on new position
