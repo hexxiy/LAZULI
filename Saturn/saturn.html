@@ -812,6 +812,7 @@
     let dragGoal = null;
     let dragPos = null;
     let dragDeadline = null;
+    let dragCreation = null;
     let isDragging = false;
     let hadDragged = false;
     let dragStartPos = null;
@@ -1277,6 +1278,40 @@
       const sy = e.clientY - rect.top;
       const { x: mx, y: my } = screenToScaled(sx, sy);
       
+      // Handle creation date star dragging
+      if (dragCreation) {
+        hadDragged = true;
+        
+        // Use screen coordinates for angle calculation
+        const rect = canvas.getBoundingClientRect();
+        const screenX = e.clientX - rect.left;
+        const screenY = e.clientY - rect.top;
+        
+        // Calculate angle from center in screen space
+        const screenCenterX = canvas.width / 2;
+        const screenCenterY = canvas.height / 2;
+        const angle = Math.atan2(screenY - screenCenterY, screenX - screenCenterX);
+        const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
+        
+        const goal = goals.find(g => g.id === dragCreation.id);
+        if (goal) {
+          const now = new Date();
+          const dayOfYear = Math.floor(newOrbitPos * 365);
+          let newDate = new Date(now.getFullYear(), 0, dayOfYear + 1);
+          
+          // Creation date cannot be greater than current date
+          if (newDate > now) {
+            newDate = new Date(now);
+          }
+          
+          goal.createdAt = newDate.toISOString();
+          goal.orbitPosition = newOrbitPos;
+          saveGoals();
+          renderGoals();
+        }
+        return;
+      }
+      
       // Handle deadline dragging
       if (dragDeadline) {
         hadDragged = true;
@@ -1337,6 +1372,29 @@
         return;
       }
       
+      // Check for creation date star hover
+      let overCreation = null;
+      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
+        const cx = centerX + Math.cos(creationAngle) * ring.radius;
+        const cy = centerY + Math.sin(creationAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - cx) ** 2 + (my - cy) ** 2);
+        if (dist < 20) {
+          overCreation = goal;
+          break;
+        }
+      }
+      
+      if (overCreation) {
+        tooltip = { show: true, x: mx, y: my, title: 'Drag to change creation date', color: overCreation.color || ringColors[overCreation.ring] };
+        canvas.style.cursor = 'grab';
+        return;
+      }
+      
       // Check for moon hover (always at current date)
       const nowHover = new Date();
       const currentOrbitHover = dateToOrbitPosition(nowHover);
@@ -1379,6 +1437,29 @@
     canvas.onmouseup = function(e) {
       // Get latest rings for drop detection
       const currentRings = rings;
+      
+      if (dragCreation) {
+        const goal = goals.find(g => g.id === dragCreation.id);
+        if (goal) {
+          const rect = canvas.getBoundingClientRect();
+          const screenX = e.clientX - rect.left;
+          const screenCenterX = canvas.width / 2;
+          
+          // If dropped on left side, switch to previous year
+          if (screenX < screenCenterX && goal.createdAt) {
+            const created = new Date(goal.createdAt);
+            created.setFullYear(created.getFullYear() - 1);
+            
+            const now = new Date();
+            if (created < now) {
+              goal.createdAt = created.toISOString();
+              saveGoals();
+              renderGoals();
+            }
+          }
+        }
+        dragCreation = null;
+      }
       
       if (dragDeadline) {
         dragDeadline = null;
@@ -1474,6 +1555,7 @@
       dragGoal = null;
       dragPos = null;
       dragDeadline = null;
+      dragCreation = null;
       isDragging = false;
       dragStartPos = null;
       hadDragged = false;
@@ -1491,7 +1573,25 @@
       
       const currentRings = rings;
       
-      // Check for deadline drag first
+      // Check for creation date star drag
+      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
+        const cx = centerX + Math.cos(creationAngle) * ring.radius;
+        const cy = centerY + Math.sin(creationAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - cx) ** 2 + (my - cy) ** 2);
+        if (dist < 20) {
+          dragCreation = goal;
+          isDragging = true;
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+      }
+      
+      // Check for deadline drag
       for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
