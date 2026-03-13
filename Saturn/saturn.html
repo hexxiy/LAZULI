@@ -1362,19 +1362,22 @@
               deadlineDate.setMonth(0);
               deadlineDate.setDate(deadlineDay + 1);
               draggedGoal.deadline = deadlineDate.toISOString().split('T')[0];
+              
+              // Return moon to creation date (current date)
+              draggedGoal.orbitPosition = currentOrbitPos;
+              draggedGoal.createdAt = now.toISOString();
             } else {
               // If dragged back before current date, clear deadline
               draggedGoal.deadline = null;
+              
+              // Update creation date based on new position
+              draggedGoal.orbitPosition = newOrbitPos;
+              const dayOfYear = Math.floor(newOrbitPos * 365);
+              const newDate = new Date();
+              newDate.setMonth(0);
+              newDate.setDate(dayOfYear + 1);
+              draggedGoal.createdAt = newDate.toISOString();
             }
-            
-            draggedGoal.orbitPosition = newOrbitPos;
-            
-            // Update creation date based on new position
-            const dayOfYear = Math.floor(newOrbitPos * 365);
-            const newDate = new Date();
-            newDate.setMonth(0);
-            newDate.setDate(dayOfYear + 1);
-            draggedGoal.createdAt = newDate.toISOString();
             
             saveGoals();
             renderGoals();
