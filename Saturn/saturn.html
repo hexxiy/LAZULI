@@ -148,7 +148,7 @@
       font-size: 14px;
     }
     
-    .edit-title:focus, .edit-deadline:focus {
+    .edit-title:focus, .edit-deadline:focus, .edit-notes:focus {
       outline: none;
       border-color: #d4af37;
     }
@@ -497,7 +497,8 @@
         deadline: deadline,
         color: goalColor,
         createdAt: now.toISOString(),
-        completedAt: null
+        completedAt: null,
+        notes: ''
       };
       goals.push(newGoal);
       saveGoals();
@@ -546,6 +547,7 @@
         const newTitle = document.getElementById('edit-title-' + id).value.trim();
         const newStart = document.getElementById('edit-start-' + id).value;
         const deadlineInput = document.getElementById('edit-deadline-' + id).value;
+        const notesInput = document.getElementById('edit-notes-' + id).value;
         if (newTitle) {
           goal.title = newTitle;
           if (newStart) {
@@ -556,6 +558,7 @@
           if (deadlineInput) {
             goal.deadline = deadlineInput;
           }
+          goal.notes = notesInput || '';
           saveGoals();
           renderGoals();
         }
@@ -1176,6 +1179,10 @@
                 <label style="font-size: 11px; color: #666;">Deadline:</label>
                 <input type="date" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline || ''}" />
               </div>
+              <div style="margin-top: 8px;">
+                <label style="font-size: 11px; color: #666;">Notes:</label>
+                <textarea class="edit-notes" id="edit-notes-${goal.id}" placeholder="Add notes..." style="width: 100%; padding: 6px; background: #151518; border: 1px solid #333; border-radius: 4px; color: #e0e0e0; font-size: 12px; resize: vertical; min-height: 60px;">${goal.notes || ''}</textarea>
+              </div>
               <div class="edit-actions">
                 <button class="save-btn" onclick="saveEditGoal('${goal.id}')">Save</button>
                 <button class="cancel-btn" onclick="cancelEditGoal('${goal.id}')">Cancel</button>
@@ -1571,6 +1578,25 @@
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
       const { x, y } = screenToScaled(sx, sy);
+      
+      // Check if clicked on creation date star
+      const currentRings = rings;
+      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
+        const cx = centerX + Math.cos(creationAngle) * ring.radius;
+        const cy = centerY + Math.sin(creationAngle) * ring.radius;
+        
+        const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+        if (dist < 20) {
+          // Open edit panel for this goal
+          showEditGoal(goal.id);
+          return;
+        }
+      }
+      
       const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       
       // Get latest rings
