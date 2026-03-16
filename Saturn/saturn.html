@@ -421,8 +421,7 @@
         </div>
         <div style="margin-top: 12px;">
           <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Deadline (optional)</label>
-          <input type="date" name="deadline" id="deadlineDate" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
-          <input type="time" name="deadlineTime" id="deadlineTime" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px; display: none;" />
+          <input type="date" name="deadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
         </div>
         <div class="modal-buttons">
           <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
@@ -494,12 +493,6 @@
       }
       const now = new Date();
       const goalColor = color || ringColors[ring] || '#f44';
-      
-      // In day view, createdAt is stored as time string
-      const createdAt = calendarView === 'day' 
-        ? now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0')
-        : now.toISOString();
-      
       const newGoal = {
         id: generateId(),
         title: title.trim(),
@@ -511,7 +504,7 @@
         size: 'normal',
         deadline: deadline,
         color: goalColor,
-        createdAt: createdAt,
+        createdAt: now.toISOString(),
         completedAt: null,
         notes: '',
         view: calendarView  // Assign current calendar view to goal
@@ -812,8 +805,8 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
-      // Tick marks - 24 for day view, 12 for others
-      const tickCount = calendarView === 'day' ? 24 : 12;
+      // Tick marks - 12 divisions for months
+      const tickCount = 12;
       for (let i = 0; i < tickCount; i++) {
         const angle = (i / tickCount) * Math.PI * 2 - Math.PI / 2;
         const innerR = ring.radius - 6;
@@ -1014,83 +1007,28 @@
       // Calculate waning based on deadline
       let waning = 1;
       let deadlineAngle = null;
-      let deadlineLabel = null;
-      const goalView = moon.view || 'year';
       if (moon.deadline) {
         const now = new Date();
+        const created = moon.createdAt ? new Date(moon.createdAt) : now;
+        const deadline = new Date(moon.deadline);
+        const totalTime = deadline - created;
+        const elapsedTime = now - created;
         
-        if ((calendarView === 'day' || goalView === 'day') && moon.deadline.includes(':')) {
-          // Time-based deadline in day view
-          const [hours, minutes] = moon.deadline.split(':').map(Number);
-          const deadlineHour = hours + (minutes || 0) / 60;
-          deadlineAngle = (deadlineHour / 24) * Math.PI * 2 - Math.PI / 2;
-          deadlineLabel = moon.deadline;
-          
-          // Calculate time until deadline
-          const nowHours = now.getHours() + now.getMinutes() / 60;
-          const totalHours = deadlineHour - nowHours;
-          const totalMinutes = totalHours * 60;
-          if (totalMinutes > 0) {
-            waning = Math.max(0.1, 1 - (nowHours - 0) / (deadlineHour - 0));
-          }
-        } else if ((calendarView === 'month' || goalView === 'month') && moon.deadline && !moon.deadline.includes(':')) {
-          // Month view: deadline position based on day of month
-          const deadlineDate = new Date(moon.deadline);
-          const dayOfMonth = deadlineDate.getDate();
-          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-          deadlineAngle = ((dayOfMonth - 1) / daysInMonth) * Math.PI * 2 - Math.PI / 2;
-          
-          // Calculate waning based on days remaining
-          const nowDay = now.getDate();
-          const totalDays = dayOfMonth - nowDay;
-          const elapsedDays = 0;
-          if (totalDays > 0) {
-            waning = Math.max(0.1, 1 - (elapsedDays / totalDays));
-          }
-        } else {
-          // Date-based deadline in year view
-          const created = moon.createdAt ? new Date(moon.createdAt) : now;
-          const deadline = new Date(moon.deadline);
-          const totalTime = deadline - created;
-          const elapsedTime = now - created;
-          
-          if (totalTime > 0) {
-            waning = Math.max(0.1, 1 - (elapsedTime / totalTime));
-          }
-          
-          // Deadline position on ring
-          deadlineAngle = dateToOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
+        if (totalTime > 0) {
+          waning = Math.max(0.1, 1 - (elapsedTime / totalTime));
         }
+        
+        // Deadline position on ring
+        deadlineAngle = dateToOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
       }
       
       // Calculate moon size based on waning
       const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
       const size = baseSize * waning;
       
-      // Position based on calendar view
+      // Position always at current date
       const now = new Date();
-      let currentOrbit;
-      const goalView = moon.view || 'year';
-      
-      if (calendarView === 'day' || goalView === 'day') {
-        if (moon.createdAt && moon.createdAt.includes(':')) {
-          // Day view: position based on creation time
-          const [hours, minutes] = moon.createdAt.split(':').map(Number);
-          const createdHour = hours + (minutes || 0) / 60;
-          currentOrbit = createdHour / 24;
-        } else {
-          // Default to current time of day
-          currentOrbit = (now.getHours() + now.getMinutes() / 60) / 24;
-        }
-      } else if (calendarView === 'month' || goalView === 'month') {
-        // Month view: position based on day of month
-        const dayOfMonth = now.getDate();
-        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        currentOrbit = (dayOfMonth - 1) / daysInMonth;
-      } else {
-        // Year view: position based on day of year
-        currentOrbit = dateToOrbitPosition(now);
-      }
+      const currentOrbit = dateToOrbitPosition(now);
       const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
@@ -1129,14 +1067,6 @@
         ctx.lineWidth = 2;
         ctx.globalAlpha = viewOpacity;
         ctx.stroke();
-        
-        // Show time label in day view
-        if (deadlineLabel) {
-          ctx.font = '9px Segoe UI, sans-serif';
-          ctx.fillStyle = color;
-          ctx.textAlign = 'center';
-          ctx.fillText(deadlineLabel, dx, dy - 18);
-        }
         ctx.globalAlpha = 1;
         
         // Inner glow for deadline
@@ -1265,7 +1195,7 @@
             ctx.font = '8pt Segoe UI, sans-serif';
           }
           
-          const hourStr = i.toString().padStart(2, '0') + ':00';
+          const hourStr = i.toString();
           ctx.fillText(hourStr, x, y);
         }
       }
@@ -1442,8 +1372,8 @@
             </div>
             <div id="goal-view-${goal.id}">
               <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
-              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${goal.createdAt.includes(':') ? goal.createdAt : new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
-              ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${goal.deadline.includes(':') ? goal.deadline : new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
+              ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
             </div>
             <div id="goal-edit-${goal.id}" style="display: none;">
               <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
@@ -1521,28 +1451,20 @@
       }
       
       // Set default deadline based on calendar view
-      const deadlineInput = document.getElementById('deadlineDate');
-      const deadlineTimeInput = document.getElementById('deadlineTime');
-      if (deadlineInput && deadlineTimeInput) {
+      const deadlineInput = document.querySelector('input[name="deadline"]');
+      if (deadlineInput) {
         const now = new Date();
-        if (calendarView === 'day') {
-          // Day view - show time input
-          deadlineInput.style.display = 'none';
-          deadlineTimeInput.style.display = 'block';
-          // Default to end of current hour
-          const nextHour = now.getHours() + 1;
-          deadlineTimeInput.value = nextHour.toString().padStart(2, '0') + ':00';
-        } else if (calendarView === 'month') {
-          // Month view - show date input
-          deadlineInput.style.display = 'block';
-          deadlineTimeInput.style.display = 'none';
+        if (calendarView === 'month') {
           // Default to end of current month
           const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
           deadlineInput.value = endOfMonth.toISOString().split('T')[0];
+        } else if (calendarView === 'day') {
+          // Default to end of current week
+          const endOfWeek = new Date(now);
+          endOfWeek.setDate(now.getDate() + (7 - now.getDay()));
+          deadlineInput.value = endOfWeek.toISOString().split('T')[0];
         } else {
-          // Year view - show date input
-          deadlineInput.style.display = 'block';
-          deadlineTimeInput.style.display = 'none';
+          // Year view - no default deadline
           deadlineInput.value = '';
         }
       }
@@ -1559,15 +1481,12 @@
       e.preventDefault();
       const form = e.target;
       const title = form.title.value.trim();
-      const deadlineDate = document.getElementById('deadlineDate').value;
-      const deadlineTime = document.getElementById('deadlineTime').value;
-      const deadline = deadlineTime ? deadlineTime : (deadlineDate || null);
+      const deadline = form.deadline.value || null;
       const color = form.color.value || ringColors[selectedRing] || '#f44';
       addGoal(title, selectedRing, deadline, color);
       closeModal();
       form.title.value = '';
-      document.getElementById('deadlineDate').value = '';
-      document.getElementById('deadlineTime').value = '';
+      form.deadline.value = '';
     };
     
     document.getElementById('modal').onclick = function(e) {
