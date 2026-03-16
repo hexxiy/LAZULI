@@ -876,12 +876,30 @@
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
       
-      // Draw 4-pointed star (outline if past year, filled if current year)
-      const starSize = 12;
+      // Star is 75% smaller if past year (25% of normal size)
+      const baseSize = 12;
+      const starSize = isPastYear ? baseSize * 0.25 : baseSize;
       
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(angle + Math.PI / 2);
+      
+      // Draw dotted line from center to star if past year
+      if (isPastYear) {
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle + Math.PI / 2);
+      }
       
       // First diagonal
       ctx.beginPath();
