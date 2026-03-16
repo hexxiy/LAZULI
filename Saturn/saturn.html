@@ -1117,12 +1117,14 @@
     }
     
     function drawHexagram() {
-      const size = 50;
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const size = planetRadius * 0.8;
       const points = 6;
       
       ctx.save();
       ctx.translate(centerX, centerY);
-      ctx.rotate(Date.now() / 15000);
+      // No rotation - keep upright with point at 12 o'clock
       
       ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
       ctx.lineWidth = 1.5;
