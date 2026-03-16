@@ -847,6 +847,11 @@
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
       
+      // Calculate view opacity based on calendar view
+      let viewOpacity = 1;
+      if (calendarView === 'month') viewOpacity = 0.25;
+      else if (calendarView === 'day') viewOpacity = 0.1;
+      
       const color = moon.color || ringColors[moon.ring] || '#d4af37';
       
       // Check if creation date is before Jan 1 of current year
@@ -870,6 +875,9 @@
       ctx.translate(x, y);
       ctx.rotate(angle + Math.PI / 2);
       
+      // Apply view opacity
+      ctx.globalAlpha = viewOpacity;
+      
       // Draw dotted line from center to star if past year
       if (isPastYear) {
         ctx.restore();
@@ -877,6 +885,7 @@
         ctx.strokeStyle = color;
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
+        ctx.globalAlpha = viewOpacity;
         ctx.beginPath();
         ctx.moveTo(centerX, centerY);
         ctx.lineTo(x, y);
@@ -885,6 +894,7 @@
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(angle + Math.PI / 2);
+        ctx.globalAlpha = viewOpacity;
       }
       
       // First diagonal
@@ -933,6 +943,11 @@
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
       
+      // Calculate view opacity based on calendar view
+      let viewOpacity = 1;
+      if (calendarView === 'month') viewOpacity = 0.25;
+      else if (calendarView === 'day') viewOpacity = 0.1;
+      
       const color = moon.color || ringColors[moon.ring] || '#d4af37';
       
       // Calculate waning based on deadline
@@ -966,23 +981,25 @@
       
       if (size < 1) return; // Don't draw if too small
       
-      // Glow
+      // Glow with view opacity
       const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
-      gradient.addColorStop(0, hexToRgba(color, 0.4 * waning));
+      gradient.addColorStop(0, hexToRgba(color, 0.4 * waning * viewOpacity));
       gradient.addColorStop(1, 'transparent');
       ctx.beginPath();
       ctx.arc(x, y, size * 2, 0, Math.PI * 2);
       ctx.fillStyle = gradient;
       ctx.fill();
       
-      // Body (waning = filled portion)
+      // Body (waning = filled portion) with view opacity
       ctx.beginPath();
       ctx.arc(x, y, size, 0, Math.PI * 2);
-      ctx.fillStyle = moon.status === 'stalled' ? '#666' : hexToRgba(color, waning);
+      ctx.fillStyle = moon.status === 'stalled' ? '#666' : hexToRgba(color, waning * viewOpacity);
       ctx.fill();
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 2;
+      ctx.globalAlpha = viewOpacity;
       ctx.stroke();
+      ctx.globalAlpha = 1;
       
       // Draw deadline moon (outline at deadline position)
       if (deadlineAngle !== null) {
@@ -994,7 +1011,9 @@
         ctx.arc(dx, dy, 12, 0, Math.PI * 2);
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;
+        ctx.globalAlpha = viewOpacity;
         ctx.stroke();
+        ctx.globalAlpha = 1;
         
         // Inner glow for deadline
         const deadlineGradient = ctx.createRadialGradient(dx, dy, 0, dx, dy, 16);
