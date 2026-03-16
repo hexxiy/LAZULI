@@ -1551,14 +1551,27 @@
         const angle = Math.atan2(my - centerY, mx - centerX);
         const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
         
-        // Convert orbit position to date for this year
-        const dayOfYear = Math.floor(newOrbitPos * 365);
-        const deadline = new Date();
-        deadline.setMonth(0);
-        deadline.setDate(dayOfYear + 1);
-        
         const goal = goals.find(g => g.id === dragDeadline.id);
         if (goal) {
+          // Convert orbit position to date based on calendar view
+          const now = new Date();
+          let deadline;
+          
+          if (calendarView === 'day') {
+            // Hourly - set hour based on position
+            const hour = Math.floor(newOrbitPos * 24);
+            deadline = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour);
+          } else if (calendarView === 'month') {
+            // Monthly - set day based on position
+            const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+            const day = Math.floor(newOrbitPos * daysInMonth) + 1;
+            deadline = new Date(now.getFullYear(), now.getMonth(), day);
+          } else {
+            // Yearly - set day of year
+            const dayOfYear = Math.floor(newOrbitPos * 365);
+            deadline = new Date(now.getFullYear(), 0, dayOfYear + 1);
+          }
+          
           goal.deadline = deadline.toISOString().split('T')[0];
           saveGoals();
           renderGoals();
@@ -1731,24 +1744,46 @@
             // If dragging past current date and no deadline exists, create one
             // If dragging past current date and deadline exists, update it
             if (newOrbitPos > currentOrbitPos) {
-              // Create/update deadline based on position
-              const deadlineDay = Math.floor(newOrbitPos * 365);
-              const deadlineDate = new Date();
-              deadlineDate.setMonth(0);
-              deadlineDate.setDate(deadlineDay + 1);
-              draggedGoal.deadline = deadlineDate.toISOString().split('T')[0];
+              // Create/update deadline based on calendar view
+              let deadline;
+              if (calendarView === 'day') {
+                const hour = Math.floor(newOrbitPos * 24);
+                deadline = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour);
+              } else if (calendarView === 'month') {
+                const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                const day = Math.floor(newOrbitPos * daysInMonth) + 1;
+                deadline = new Date(now.getFullYear(), now.getMonth(), day);
+              } else {
+                const dayOfYear = Math.floor(newOrbitPos * 365);
+                deadline = new Date(now.getFullYear(), 0, dayOfYear + 1);
+              }
+              draggedGoal.deadline = deadline.toISOString().split('T')[0];
               
               // Move moon to current date (keep creation date)
               draggedGoal.orbitPosition = currentOrbitPos;
             } else {
               // Update creation date based on new position
               draggedGoal.orbitPosition = newOrbitPos;
-              const dayOfYear = Math.floor(newOrbitPos * 365);
-              const newDate = new Date();
-              newDate.setMonth(0);
-              newDate.setDate(dayOfYear + 1);
+              
+              let newDate;
+              if (calendarView === 'day') {
+                const hour = Math.floor(newOrbitPos * 24);
+                newDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour);
+              } else if (calendarView === 'month') {
+                const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                const day = Math.floor(newOrbitPos * daysInMonth) + 1;
+                newDate = new Date(now.getFullYear(), now.getMonth(), day);
+              } else {
+                const dayOfYear = Math.floor(newOrbitPos * 365);
+                newDate = new Date(now.getFullYear(), 0, dayOfYear + 1);
+              }
               draggedGoal.createdAt = newDate.toISOString();
             }
+            
+            saveGoals();
+            renderGoals();
+          }
+        }
             
             saveGoals();
             renderGoals();
