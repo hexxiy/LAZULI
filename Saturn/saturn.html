@@ -486,6 +486,24 @@
       return dayOfMonth;
     }
     
+    function getViewOrbitPosition(date) {
+      const d = new Date(date);
+      
+      if (calendarView === 'day') {
+        // Hourly position - 24 hours around the circle
+        const hours = d.getHours() + d.getMinutes() / 60;
+        return hours / 24;
+      } else if (calendarView === 'month') {
+        // Monthly position - day of month around the circle
+        const dayOfMonth = d.getDate();
+        const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        return (dayOfMonth - 1) / daysInMonth;
+      } else {
+        // Yearly position - day of year
+        return dateToOrbitPosition(d);
+      }
+    }
+    
     function getVisibleGoals() {
       // Return goals visible in current calendar view
       // Include goals from current view and larger time scales
@@ -869,24 +887,9 @@
     function drawCurrentDate() {
       const now = new Date();
       
-      // Calculate angle based on calendar view
-      let angle;
-      if (calendarView === 'day') {
-        // Hourly position for day view - 24 hours around the circle
-        const hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-        const hourPos = hours / 24;
-        angle = hourPos * Math.PI * 2 - Math.PI / 2;
-      } else if (calendarView === 'month') {
-        // Monthly position - points to current day in the month
-        const dayOfMonth = now.getDate();
-        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const dayPos = (dayOfMonth - 1) / daysInMonth;
-        angle = dayPos * Math.PI * 2 - Math.PI / 2;
-      } else {
-        // Daily position for year view
-        const currentOrbit = dateToOrbitPosition(now);
-        angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
-      }
+      // Use getViewOrbitPosition for consistent positioning
+      const currentOrbit = getViewOrbitPosition(now);
+      const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       
       // Draw line from center through all rings extending past outer ring
       const outerRing = rings[rings.length - 1];
@@ -1043,17 +1046,17 @@
           waning = Math.max(0.1, 1 - (elapsedTime / totalTime));
         }
         
-        // Deadline position on ring
-        deadlineAngle = dateToOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
+        // Deadline position - recalculate based on current view
+        deadlineAngle = getViewOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
       }
       
       // Calculate moon size based on waning
       const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
       const size = baseSize * waning;
       
-      // Position always at current date
+      // Position based on calendar view and current time
       const now = new Date();
-      const currentOrbit = dateToOrbitPosition(now);
+      const currentOrbit = getViewOrbitPosition(now);
       const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
@@ -1629,7 +1632,7 @@
       
       // Check for moon hover (always at current date)
       const nowHover = new Date();
-      const currentOrbitHover = dateToOrbitPosition(nowHover);
+      const currentOrbitHover = getViewOrbitPosition(nowHover);
       
       let found = null;
       for (const goal of getVisibleGoals()) {
@@ -1723,7 +1726,7 @@
             
             // Get current date position
             const now = new Date();
-            const currentOrbitPos = dateToOrbitPosition(now);
+            const currentOrbitPos = getViewOrbitPosition(now);
             
             // If dragging past current date and no deadline exists, create one
             // If dragging past current date and deadline exists, update it
@@ -1802,7 +1805,7 @@
       
       // Check for moon drag (always at current date)
       const now = new Date();
-      const currentOrbit = dateToOrbitPosition(now);
+      const currentOrbit = getViewOrbitPosition(now);
       
       for (const goal of getVisibleGoals()) {
         const ring = currentRings.find(r => r.name === goal.ring);
