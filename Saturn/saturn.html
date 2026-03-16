@@ -852,9 +852,11 @@
         const hourPos = hours / 24;
         angle = hourPos * Math.PI * 2 - Math.PI / 2;
       } else if (calendarView === 'month') {
-        // Monthly position - points to current month
-        const monthPos = now.getMonth() / 12;
-        angle = monthPos * Math.PI * 2 - Math.PI / 2;
+        // Monthly position - points to current day in the month
+        const dayOfMonth = now.getDate();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const dayPos = (dayOfMonth - 1) / daysInMonth;
+        angle = dayPos * Math.PI * 2 - Math.PI / 2;
       } else {
         // Daily position for year view
         const currentOrbit = dateToOrbitPosition(now);
