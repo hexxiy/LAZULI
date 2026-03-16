@@ -1015,10 +1015,11 @@
       let waning = 1;
       let deadlineAngle = null;
       let deadlineLabel = null;
+      const goalView = moon.view || 'year';
       if (moon.deadline) {
         const now = new Date();
         
-        if (calendarView === 'day' && moon.deadline.includes(':')) {
+        if ((calendarView === 'day' || goalView === 'day') && moon.deadline.includes(':')) {
           // Time-based deadline in day view
           const [hours, minutes] = moon.deadline.split(':').map(Number);
           const deadlineHour = hours + (minutes || 0) / 60;
@@ -1032,8 +1033,22 @@
           if (totalMinutes > 0) {
             waning = Math.max(0.1, 1 - (nowHours - 0) / (deadlineHour - 0));
           }
+        } else if ((calendarView === 'month' || goalView === 'month') && moon.deadline && !moon.deadline.includes(':')) {
+          // Month view: deadline position based on day of month
+          const deadlineDate = new Date(moon.deadline);
+          const dayOfMonth = deadlineDate.getDate();
+          const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+          deadlineAngle = ((dayOfMonth - 1) / daysInMonth) * Math.PI * 2 - Math.PI / 2;
+          
+          // Calculate waning based on days remaining
+          const nowDay = now.getDate();
+          const totalDays = dayOfMonth - nowDay;
+          const elapsedDays = 0;
+          if (totalDays > 0) {
+            waning = Math.max(0.1, 1 - (elapsedDays / totalDays));
+          }
         } else {
-          // Date-based deadline in year/month view
+          // Date-based deadline in year view
           const created = moon.createdAt ? new Date(moon.createdAt) : now;
           const deadline = new Date(moon.deadline);
           const totalTime = deadline - created;
@@ -1055,12 +1070,25 @@
       // Position based on calendar view
       const now = new Date();
       let currentOrbit;
-      if (calendarView === 'day' && moon.createdAt && moon.createdAt.includes(':')) {
-        // Day view: position based on creation time
-        const [hours, minutes] = moon.createdAt.split(':').map(Number);
-        const createdHour = hours + (minutes || 0) / 60;
-        currentOrbit = createdHour / 24;
+      const goalView = moon.view || 'year';
+      
+      if (calendarView === 'day' || goalView === 'day') {
+        if (moon.createdAt && moon.createdAt.includes(':')) {
+          // Day view: position based on creation time
+          const [hours, minutes] = moon.createdAt.split(':').map(Number);
+          const createdHour = hours + (minutes || 0) / 60;
+          currentOrbit = createdHour / 24;
+        } else {
+          // Default to current time of day
+          currentOrbit = (now.getHours() + now.getMinutes() / 60) / 24;
+        }
+      } else if (calendarView === 'month' || goalView === 'month') {
+        // Month view: position based on day of month
+        const dayOfMonth = now.getDate();
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        currentOrbit = (dayOfMonth - 1) / daysInMonth;
       } else {
+        // Year view: position based on day of year
         currentOrbit = dateToOrbitPosition(now);
       }
       const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
