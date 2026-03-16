@@ -1435,18 +1435,34 @@
     function openModal(ring) {
       selectedRing = ring;
       document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
-      // Set default color based on ring - use ring name as key
+      
+      // Set default color based on ring
       const ringKey = String(ring);
-      console.log('openModal ring:', ring, 'ringKey:', ringKey, 'ringColors:', ringColors);
       const defaultColor = ringColors[ringKey] || '#f44';
-      console.log('defaultColor:', defaultColor);
       const colorInput = document.getElementById('goalColor');
       if (colorInput) {
-        console.log('Setting color input value to:', defaultColor);
         colorInput.value = defaultColor;
-      } else {
-        console.log('Color input not found!');
       }
+      
+      // Set default deadline based on calendar view
+      const deadlineInput = document.querySelector('input[name="deadline"]');
+      if (deadlineInput) {
+        const now = new Date();
+        if (calendarView === 'month') {
+          // Default to end of current month
+          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          deadlineInput.value = endOfMonth.toISOString().split('T')[0];
+        } else if (calendarView === 'day') {
+          // Default to end of current week
+          const endOfWeek = new Date(now);
+          endOfWeek.setDate(now.getDate() + (7 - now.getDay()));
+          deadlineInput.value = endOfWeek.toISOString().split('T')[0];
+        } else {
+          // Year view - no default deadline
+          deadlineInput.value = '';
+        }
+      }
+      
       document.getElementById('modal').style.display = 'flex';
       document.querySelector('.modal input').focus();
     }
