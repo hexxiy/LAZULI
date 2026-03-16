@@ -1087,7 +1087,9 @@
       
       if (calendarView === 'year') {
         // Draw month labels around the outer ring
-        ctx.fillStyle = 'rgba(212, 175, 55, 0.6)';
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
         for (let i = 0; i < 12; i++) {
           const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
           const x = centerX + Math.cos(angle) * labelRadius;
@@ -1095,10 +1097,10 @@
           
           // Highlight current month
           if (i === now.getMonth()) {
-            ctx.fillStyle = '#d4af37';
+            ctx.fillStyle = gold;
             ctx.font = 'bold 9pt Segoe UI, sans-serif';
           } else {
-            ctx.fillStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.fillStyle = faint;
             ctx.font = '9pt Segoe UI, sans-serif';
           }
           
@@ -1107,7 +1109,9 @@
       } else if (calendarView === 'month') {
         // Draw day numbers around the outer ring
         const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        ctx.fillStyle = 'rgba(212, 175, 55, 0.6)';
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
         
         for (let i = 0; i < daysInMonth; i += 5) { // Every 5 days to avoid clutter
           const angle = (i / daysInMonth) * Math.PI * 2 - Math.PI / 2;
@@ -1116,10 +1120,10 @@
           
           // Highlight current day
           if (i + 1 === now.getDate()) {
-            ctx.fillStyle = '#d4af37';
+            ctx.fillStyle = gold;
             ctx.font = 'bold 9pt Segoe UI, sans-serif';
           } else {
-            ctx.fillStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.fillStyle = faint;
             ctx.font = '9pt Segoe UI, sans-serif';
           }
           
@@ -1127,7 +1131,9 @@
         }
       } else if (calendarView === 'day') {
         // Draw hour markers around the outer ring
-        ctx.fillStyle = 'rgba(212, 175, 55, 0.6)';
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
         
         for (let i = 0; i < 24; i += 3) { // Every 3 hours
           const angle = (i / 24) * Math.PI * 2 - Math.PI / 2;
