@@ -550,8 +550,17 @@
         if (newTitle) {
           goal.title = newTitle;
           if (newStart) {
-            goal.createdAt = newStart + 'T00:00:00.000Z';
-            goal.orbitPosition = dateToOrbitPosition(newStart);
+            const startDate = new Date(newStart);
+            const today = new Date();
+            today.setHours(23, 59, 59, 999);
+            // Clamp to today if in future
+            if (startDate > today) {
+              goal.createdAt = today.toISOString();
+              goal.orbitPosition = dateToOrbitPosition(today);
+            } else {
+              goal.createdAt = newStart + 'T00:00:00.000Z';
+              goal.orbitPosition = dateToOrbitPosition(newStart);
+            }
           }
           // Only update deadline if a new value is provided
           if (deadlineInput) {
@@ -1192,7 +1201,7 @@
               <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
               <div style="margin-top: 8px;">
                 <label style="font-size: 11px; color: #666;">Start:</label>
-                <input type="date" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? goal.createdAt.split('T')[0] : ''}" />
+                <input type="date" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? goal.createdAt.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
               </div>
               <div style="margin-top: 8px;">
                 <label style="font-size: 11px; color: #666;">Deadline:</label>
