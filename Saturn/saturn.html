@@ -988,7 +988,69 @@
       ctx.restore();
     }
     
+    function drawTimeBlock(moon) {
+      if (!moon || !moon.ring) return;
+      
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Get start and end times (in hours)
+      const startHour = parseFloat(moon.createdAt) || 0;
+      const endHour = parseFloat(moon.deadline) || startHour + 1;
+      
+      // Convert to angles
+      const startAngle = (startHour / 24) * Math.PI * 2 - Math.PI / 2;
+      const endAngle = (endHour / 24) * Math.PI * 2 - Math.PI / 2;
+      
+      // Calculate positions on ring
+      const x1 = centerX + Math.cos(startAngle) * ring.radius;
+      const y1 = centerY + Math.sin(startAngle) * ring.radius;
+      const x2 = centerX + Math.cos(endAngle) * ring.radius;
+      const y2 = centerY + Math.sin(endAngle) * ring.radius;
+      
+      // Draw thick line segment
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      
+      // Draw endpoints
+      ctx.beginPath();
+      ctx.arc(x1, y1, 5, 0, Math.PI * 2);
+      ctx.arc(x2, y2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      
+      // Draw label
+      ctx.globalAlpha = 1;
+      ctx.font = '9px Segoe UI, sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      const midAngle = (startAngle + endAngle) / 2;
+      const labelR = ring.radius + 15;
+      const lx = centerX + Math.cos(midAngle) * labelR;
+      const ly = centerY + Math.sin(midAngle) * labelR;
+      const startStr = Math.floor(startHour).toString().padStart(2, '0');
+      const endStr = Math.floor(endHour).toString().padStart(2, '0');
+      ctx.fillText(startStr + ':00-' + endStr + ':00', lx, ly);
+      
+      ctx.restore();
+    }
+    
     function drawMoon(moon) {
+      // For day view, draw as time block instead of moon
+      if (calendarView === 'day' && moon.view === 'day') {
+        drawTimeBlock(moon);
+        return;
+      }
+      
       // Validate moon has required properties
       if (!moon || !moon.ring || typeof moon.orbitPosition !== 'number') {
         return;
