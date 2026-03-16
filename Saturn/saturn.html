@@ -837,11 +837,10 @@
       // Calculate angle based on calendar view
       let angle;
       if (calendarView === 'day') {
-        // Hourly position for day view
-        const dayOfYear = (now.getMonth() * 30 + now.getDate()) / 365;
-        const hourOfDay = now.getHours() / 24;
-        const combinedPos = dayOfYear + hourOfDay / 365;
-        angle = combinedPos * Math.PI * 2 - Math.PI / 2;
+        // Hourly position for day view - 24 hours around the circle
+        const hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+        const hourPos = hours / 24;
+        angle = hourPos * Math.PI * 2 - Math.PI / 2;
       } else {
         // Daily position for year/month view
         const currentOrbit = dateToOrbitPosition(now);
@@ -1166,7 +1165,7 @@
         const faint = 'rgba(212, 175, 55, 0.4)';
         ctx.fillStyle = gold;
         
-        for (let i = 0; i < 24; i += 3) { // Every 3 hours
+        for (let i = 0; i < 24; i++) { // Every hour
           const angle = (i / 24) * Math.PI * 2 - Math.PI / 2;
           const x = centerX + Math.cos(angle) * labelRadius;
           const y = centerY + Math.sin(angle) * labelRadius;
@@ -1177,10 +1176,10 @@
             ctx.font = 'bold 9pt Segoe UI, sans-serif';
           } else {
             ctx.fillStyle = 'rgba(212, 175, 55, 0.4)';
-            ctx.font = '9pt Segoe UI, sans-serif';
+            ctx.font = '8pt Segoe UI, sans-serif';
           }
           
-          const hourStr = i.toString().padStart(2, '0') + ':00';
+          const hourStr = i.toString();
           ctx.fillText(hourStr, x, y);
         }
       }
