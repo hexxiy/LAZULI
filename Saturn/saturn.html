@@ -497,7 +497,8 @@
         color: goalColor,
         createdAt: now.toISOString(),
         completedAt: null,
-        notes: ''
+        notes: '',
+        view: calendarView  // Assign current calendar view to goal
       };
       goals.push(newGoal);
       saveGoals();
@@ -684,8 +685,8 @@
         // Draw current date indicator
         drawCurrentDate();
         
-        // Draw creation dates as stars (behind moons)
-        goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+        // Draw creation dates as stars (behind moons) - only for current view
+        goals.filter(g => g.status === 'active' && g.view === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
             drawCreationDate(moon);
           } catch (e) {
@@ -693,8 +694,8 @@
           }
         });
         
-        // Moons (with error handling)
-        goals.filter(g => g.status === 'active' && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+        // Moons (with error handling) - only for current view
+        goals.filter(g => g.status === 'active' && g.view === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
             drawMoon(moon);
           } catch (e) {
@@ -1320,10 +1321,15 @@
     
     function renderGoals() {
       const list = document.getElementById('goalsList');
-      const activeGoals = goals.filter(g => g.status === 'active');
-      const completedGoals = goals.filter(g => g.status === 'completed')
+      
+      // Filter goals by calendar view - only show goals matching current view
+      const viewFilter = calendarView;
+      const activeGoals = goals.filter(g => g.status === 'active' && g.view === viewFilter);
+      const completedGoals = goals.filter(g => g.status === 'completed' && g.view === viewFilter)
         .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
       
+      // Update header to show current view
+      const viewLabels = { year: 'Year', month: 'Month', day: 'Day' };
       document.getElementById('activeCount').textContent = activeGoals.length;
       document.getElementById('completedCount').textContent = completedGoals.length;
       
@@ -1516,10 +1522,10 @@
         return;
       }
       
-      // Check for deadline hover first
+      // Check for deadline hover first - only for current view
       const currentRings = rings;
       let overDeadline = null;
-      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1540,9 +1546,9 @@
         return;
       }
       
-      // Check for creation date star hover
+      // Check for creation date star hover - only for current view
       let overCreation = null;
-      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView && g.createdAt)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1570,7 +1576,7 @@
       const currentOrbitHover = dateToOrbitPosition(nowHover);
       
       let found = null;
-      for (const goal of goals.filter(g => g.status === 'active')) {
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1720,8 +1726,8 @@
       
       const currentRings = rings;
       
-      // Check for deadline drag
-      for (const goal of goals.filter(g => g.status === 'active' && g.deadline)) {
+      // Check for deadline drag - only for current view
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1742,7 +1748,7 @@
       const now = new Date();
       const currentOrbit = dateToOrbitPosition(now);
       
-      for (const goal of goals.filter(g => g.status === 'active')) {
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1788,8 +1794,8 @@
         return;
       }
       
-      // Check if clicked on creation date star
-      for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
+      // Check if clicked on creation date star - only for current view
+      for (const goal of goals.filter(g => g.status === 'active' && g.view === calendarView && g.createdAt)) {
         const ring = rings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
