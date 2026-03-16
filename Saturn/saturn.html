@@ -1599,7 +1599,7 @@
       const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       
       // Get latest rings
-      for (const ring of currentRings) {
+      for (const ring of rings) {
         if (Math.abs(dist - ring.radius) < 15) {
           // Check if this ring already has any goal
           const ringHasGoal = goals.some(g => 
@@ -1611,7 +1611,7 @@
             openModal(ring.name);
           } else {
             // Ring has goal - find first empty ring
-            const emptyRing = currentRings.find(r => {
+            const emptyRing = rings.find(r => {
               const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
               return !hasGoal;
             });
@@ -1619,8 +1619,8 @@
               openModal(emptyRing.name);
             } else {
               // All rings have goals - use next ring
-              const ringIndex = currentRings.findIndex(r => r.name === ring.name);
-              const nextRing = currentRings[(ringIndex + 1) % currentRings.length];
+              const ringIndex = rings.findIndex(r => r.name === ring.name);
+              const nextRing = rings[(ringIndex + 1) % rings.length];
               openModal(nextRing.name);
             }
           }
