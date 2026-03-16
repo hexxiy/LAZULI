@@ -494,6 +494,12 @@
       }
       const now = new Date();
       const goalColor = color || ringColors[ring] || '#f44';
+      
+      // In day view, createdAt is stored as time string
+      const createdAt = calendarView === 'day' 
+        ? now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0')
+        : now.toISOString();
+      
       const newGoal = {
         id: generateId(),
         title: title.trim(),
@@ -505,7 +511,7 @@
         size: 'normal',
         deadline: deadline,
         color: goalColor,
-        createdAt: now.toISOString(),
+        createdAt: createdAt,
         completedAt: null,
         notes: '',
         view: calendarView  // Assign current calendar view to goal
@@ -1046,9 +1052,17 @@
       const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
       const size = baseSize * waning;
       
-      // Position always at current date
+      // Position based on calendar view
       const now = new Date();
-      const currentOrbit = dateToOrbitPosition(now);
+      let currentOrbit;
+      if (calendarView === 'day' && moon.createdAt && moon.createdAt.includes(':')) {
+        // Day view: position based on creation time
+        const [hours, minutes] = moon.createdAt.split(':').map(Number);
+        const createdHour = hours + (minutes || 0) / 60;
+        currentOrbit = createdHour / 24;
+      } else {
+        currentOrbit = dateToOrbitPosition(now);
+      }
       const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       const x = centerX + Math.cos(angle) * ring.radius;
       const y = centerY + Math.sin(angle) * ring.radius;
@@ -1400,7 +1414,7 @@
             </div>
             <div id="goal-view-${goal.id}">
               <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
-              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
+              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${goal.createdAt.includes(':') ? goal.createdAt : new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
               ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${goal.deadline.includes(':') ? goal.deadline : new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
             </div>
             <div id="goal-edit-${goal.id}" style="display: none;">
