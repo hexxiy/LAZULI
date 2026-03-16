@@ -1556,7 +1556,7 @@
       // Check for deadline hover first - only for current view
       const currentRings = rings;
       let overDeadline = null;
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView && g.deadline)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1579,7 +1579,7 @@
       
       // Check for creation date star hover - only for current view
       let overCreation = null;
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView && g.createdAt)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1607,7 +1607,7 @@
       const currentOrbitHover = dateToOrbitPosition(nowHover);
       
       let found = null;
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1758,7 +1758,7 @@
       const currentRings = rings;
       
       // Check for deadline drag - only for current view
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView && g.deadline)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1779,7 +1779,7 @@
       const now = new Date();
       const currentOrbit = dateToOrbitPosition(now);
       
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1832,7 +1832,7 @@
       }
       
       // Check if clicked on creation date star - only for current view
-      for (const goal of goals.filter(g => g.status === 'active' && g.view || 'year') === calendarView && g.createdAt)) {
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
         const ring = rings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
