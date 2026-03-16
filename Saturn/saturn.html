@@ -609,6 +609,7 @@
     let ringSpacing = 70;
     let scale = 0.8;
     let calendarView = 'year'; // 'year', 'month', 'day'
+    let isHoveringCenter = false;
     
     const NUM_RINGS = 7;
     
@@ -1173,6 +1174,22 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
+      // Outer glow when hovering
+      if (isHoveringCenter) {
+        const glowGradient = ctx.createRadialGradient(
+          centerX, centerY, planetRadius * 0.8,
+          centerX, centerY, planetRadius * 1.5
+        );
+        glowGradient.addColorStop(0, 'rgba(212, 175, 55, 0.4)');
+        glowGradient.addColorStop(1, 'transparent');
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, planetRadius * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = glowGradient;
+        ctx.fill();
+      }
+      
+      
       // Saturn's rings (top-down perspective)
       ctx.save();
       ctx.translate(centerX, centerY);
@@ -1416,6 +1433,17 @@
       const sy = e.clientY - rect.top;
       const { x: mx, y: my } = screenToScaled(sx, sy);
       
+      // Check if hovering over center planet
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const distToCenter = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+      isHoveringCenter = distToCenter < planetRadius;
+      
+      if (isHoveringCenter) {
+        canvas.style.cursor = 'pointer';
+        return;
+      }
+      
       // Handle deadline dragging
       if (dragDeadline) {
         hadDragged = true;
@@ -1641,6 +1669,7 @@
       isDragging = false;
       dragStartPos = null;
       hadDragged = false;
+      isHoveringCenter = false;
     };
     
     // Canvas mousedown to start drag
