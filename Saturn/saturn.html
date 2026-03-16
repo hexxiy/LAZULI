@@ -59,6 +59,14 @@
       letter-spacing: 4px;
     }
     
+    .view-indicator {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 8px;
+    }
+    
     .tabs {
       display: flex;
       border-bottom: 1px solid #222;
@@ -379,6 +387,7 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <h1 class="logo">Saturn</h1>
+        <div class="view-indicator" id="viewIndicator">Year View</div>
       </div>
       
       <div class="tabs">
@@ -1791,6 +1800,12 @@
         if (calendarView === 'year') calendarView = 'month';
         else if (calendarView === 'month') calendarView = 'day';
         else calendarView = 'year';
+        
+        // Update view indicator in sidebar
+        const viewLabels = { year: 'Year View', month: 'Month View', day: 'Day View' };
+        document.getElementById('viewIndicator').textContent = viewLabels[calendarView];
+        
+        renderGoals();
         return;
       }
       
