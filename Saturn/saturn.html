@@ -608,6 +608,7 @@
     let saturnRadius = 120;
     let ringSpacing = 70;
     let scale = 0.8;
+    let calendarView = 'year'; // 'year', 'month', 'day'
     
     const NUM_RINGS = 7;
     
@@ -1075,8 +1076,6 @@
       
       // Draw date and time at center
       const now = new Date();
-      const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       
       // Saturn planet body
       const gradient = ctx.createRadialGradient(
@@ -1113,16 +1112,37 @@
       
       ctx.restore();
       
-      // Date and time text
-      ctx.font = 'bold 10pt Segoe UI, sans-serif';
+      // Date and time text - show based on calendar view
+      const dayStr = now.getDate().toString().padStart(2, '0');
+      const monthStr = (now.getMonth() + 1).toString().padStart(2, '0');
+      const yearStr = now.getFullYear().toString();
+      const monthName = now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+      
+      ctx.font = 'bold 14pt Segoe UI, sans-serif';
       ctx.fillStyle = '#d4af37';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(dateStr, centerX, centerY - 6);
       
-      ctx.font = '10pt Segoe UI, sans-serif';
-      ctx.fillStyle = '#888';
-      ctx.fillText(timeStr, centerX, centerY + 6);
+      if (calendarView === 'year') {
+        // Year view: DD/MM stacked above YYYY
+        ctx.fillText(dayStr + '/' + monthStr, centerX, centerY - 8);
+        ctx.font = '10pt Segoe UI, sans-serif';
+        ctx.fillStyle = '#888';
+        ctx.fillText(yearStr, centerX, centerY + 8);
+      } else if (calendarView === 'month') {
+        // Month view: DD above MM/YYYY
+        ctx.fillText(dayStr, centerX, centerY - 8);
+        ctx.font = '10pt Segoe UI, sans-serif';
+        ctx.fillStyle = '#888';
+        ctx.fillText(monthName + ' ' + yearStr, centerX, centerY + 8);
+      } else {
+        // Day view: HH:MM above DD/MM/YYYY
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        ctx.fillText(timeStr, centerX, centerY - 8);
+        ctx.font = '10pt Segoe UI, sans-serif';
+        ctx.fillStyle = '#888';
+        ctx.fillText(dayStr + '/' + monthStr + '/' + yearStr, centerX, centerY + 8);
+      }
     }
     
     function drawHexagram() {
@@ -1606,6 +1626,18 @@
       const sx = e.clientX - rect.left;
       const sy = e.clientY - rect.top;
       const { x, y } = screenToScaled(sx, sy);
+      
+      // Check if clicked on center planet (to cycle calendar view)
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const distToCenter = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+      if (distToCenter < planetRadius) {
+        // Cycle: year -> month -> day -> year
+        if (calendarView === 'year') calendarView = 'month';
+        else if (calendarView === 'month') calendarView = 'day';
+        else calendarView = 'year';
+        return;
+      }
       
       // Check if clicked on creation date star
       for (const goal of goals.filter(g => g.status === 'active' && g.createdAt)) {
