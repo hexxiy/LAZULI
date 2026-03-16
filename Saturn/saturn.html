@@ -507,23 +507,22 @@
     function getVisibleGoals() {
       // Return goals visible in current calendar view
       // Include goals from current view and larger time scales
-      const now = new Date();
-      const currentMonth = now.getMonth();
-      const currentDate = now.getDate();
-      
+      // Handle goals without view property (legacy goals default to year)
       return goals.filter(g => {
         if (g.status !== 'active') return false;
         
-        // Always show goals from current view
-        if (g.view === calendarView) return true;
+        const v = g.view || 'year';
         
-        // Show year goals in month and day views if they overlap
-        if (g.view === 'year') {
+        // Always show goals from current view
+        if (v === calendarView) return true;
+        
+        // Show year goals in month and day views
+        if (v === 'year') {
           if (calendarView === 'month' || calendarView === 'day') return true;
         }
         
-        // Show month goals in day view if they overlap
-        if (g.view === 'month' && calendarView === 'day') return true;
+        // Show month goals in day view
+        if (v === 'month' && calendarView === 'day') return true;
         
         return false;
       });
@@ -1368,7 +1367,7 @@
       // Filter goals by calendar view - show visible goals (including overlapping)
       const visibleGoalIds = getVisibleGoals().map(g => g.id);
       const activeGoals = goals.filter(g => g.status === 'active' && visibleGoalIds.includes(g.id));
-      const completedGoals = goals.filter(g => g.status === 'completed' && g.view === calendarView)
+      const completedGoals = goals.filter(g => g.status === 'completed' && (g.view || 'year') === calendarView)
         .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
       
       // Update header to show current view
