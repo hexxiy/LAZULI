@@ -833,17 +833,41 @@
     
     function drawCurrentDate() {
       const now = new Date();
-      const currentOrbit = dateToOrbitPosition(now);
-      const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
       
-      // Draw dotted line from center through all rings extending past outer ring
+      // Calculate angle based on calendar view
+      let angle;
+      if (calendarView === 'day') {
+        // Hourly position for day view
+        const dayOfYear = (now.getMonth() * 30 + now.getDate()) / 365;
+        const hourOfDay = now.getHours() / 24;
+        const combinedPos = dayOfYear + hourOfDay / 365;
+        angle = combinedPos * Math.PI * 2 - Math.PI / 2;
+      } else {
+        // Daily position for year/month view
+        const currentOrbit = dateToOrbitPosition(now);
+        angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+      }
+      
+      // Draw line from center through all rings extending past outer ring
       const outerRing = rings[rings.length - 1];
       const lineEnd = outerRing ? outerRing.radius + 30 : 400;
       
       ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
-      ctx.lineWidth = 1;
+      
+      // Style based on calendar view
+      if (calendarView === 'year') {
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 1;
+      } else if (calendarView === 'month') {
+        ctx.setLineDash([2, 6]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 1;
+      } else {
+        ctx.setLineDash([8, 2]);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+        ctx.lineWidth = 1.5;
+      }
       
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
