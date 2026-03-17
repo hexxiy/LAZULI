@@ -805,8 +805,8 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
-      // Tick marks - 12 divisions for months
-      const tickCount = 12;
+      // Tick marks - 24 divisions for day view, 12 for others
+      const tickCount = calendarView === 'day' ? 24 : 12;
       for (let i = 0; i < tickCount; i++) {
         const angle = (i / tickCount) * Math.PI * 2 - Math.PI / 2;
         const innerR = ring.radius - 6;
