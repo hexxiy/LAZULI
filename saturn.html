@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saturn - Sovereign Time</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050508;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #e0e0e0;
+    }
+    
+    .app {
+      display: flex;
+      width: 100%;
+      height: 100vh;
+    }
+    
+    .saturn-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    
+    canvas {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .sidebar {
+      width: 320px;
+      height: 100%;
+      background: #0e0e12;
+      border-left: 1px solid #222;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid #222;
+    }
+    
+    .logo {
+      font-size: 24px;
+      font-weight: 300;
+      color: #d4af37;
+      letter-spacing: 4px;
+    }
+    
+    .view-indicator {
+      font-size: 12px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 8px;
+    }
+    
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    
+    .week-nav button {
+      background: none;
+      border: 1px solid #333;
+      color: #888;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .week-nav button:hover {
+      border-color: #d4af37;
+      color: #d4af37;
+    }
+    
+    .week-nav span {
+      font-size: 11px;
+      color: #666;
+    }
+    
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid #222;
+    }
+    
+    .tabs button {
+      flex: 1;
+      padding: 12px;
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      font-size: 13px;
+      transition: color 0.2s;
+    }
+    
+    .tabs button.active {
+      color: #d4af37;
+      border-bottom: 2px solid #d4af37;
+    }
+    
+    .goals-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    
+    .goal-card {
+      background: #1a1a20;
+      border: 1px solid #2a2a32;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .goal-card.completed {
+      opacity: 0.7;
+    }
+    
+    .goal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    
+    .goal-ring {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 2px 6px;
+      border-radius: 3px;
+      background: #252530;
+      color: #888;
+    }
+    .goal-ring.inner { color: #4af; }
+    .goal-ring.middle { color: #fa4; }
+    .goal-ring.outer { color: #a4f; }
+    .goal-ring.completed { color: #d4af37; }
+    
+    .goal-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    
+    .goal-actions button {
+      background: none;
+      border: none;
+      color: #555;
+      cursor: pointer;
+      padding: 4px 8px;
+      font-size: 14px;
+    }
+    .goal-actions .complete-btn:hover { color: #4a9; }
+    .goal-actions .delete-btn:hover { color: #f44; }
+    .goal-actions .edit-btn:hover { color: #d4af37; }
+    
+    .edit-title, .edit-deadline {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #151518;
+      border: 1px solid #333;
+      border-radius: 4px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    
+    .edit-title:focus, .edit-deadline:focus, .edit-notes:focus {
+      outline: none;
+      border-color: #d4af37;
+    }
+    
+    .edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    
+    .edit-actions button {
+      flex: 1;
+      padding: 6px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    .edit-actions .save-btn {
+      background: #d4af37;
+      color: #0a0a0c;
+    }
+    
+    .edit-actions .cancel-btn {
+      background: #333;
+      color: #aaa;
+    }
+    
+    .color-picker {
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 0;
+      background: none;
+    }
+    .color-picker::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    .color-picker::-webkit-color-swatch {
+      border: 1px solid #444;
+      border-radius: 4px;
+    }
+    
+    .goal-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: #e0e0e0;
+      margin-bottom: 4px;
+    }
+    
+    .goal-deadline {
+      font-size: 11px;
+      color: #fa4;
+      margin-bottom: 8px;
+    }
+    
+    .subtask {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 0;
+      font-size: 12px;
+      color: #888;
+      cursor: pointer;
+    }
+    .subtask.completed {
+      text-decoration: line-through;
+      color: #555;
+    }
+    
+    .add-subtask {
+      margin-top: 8px;
+    }
+    
+    .add-subtask input {
+      width: 100%;
+      padding: 6px 8px;
+      background: #151518;
+      border: 1px solid #2a2a32;
+      border-radius: 4px;
+      color: #aaa;
+      font-size: 12px;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: #555;
+    }
+    
+    .empty-state .hint {
+      font-size: 12px;
+      color: #444;
+      margin-top: 8px;
+    }
+    
+    .sidebar-footer {
+      padding: 16px;
+      border-top: 1px solid #222;
+    }
+    
+    .sidebar-footer .hint {
+      font-size: 11px;
+      color: #444;
+      margin-bottom: 4px;
+    }
+    
+    .zoom-control {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #222;
+    }
+    
+    .zoom-control label {
+      font-size: 11px;
+      color: #666;
+      display: block;
+      margin-bottom: 6px;
+    }
+    
+    .zoom-control input[type="range"] {
+      width: 100%;
+      height: 4px;
+      background: #333;
+      border-radius: 2px;
+      outline: none;
+      -webkit-appearance: none;
+    }
+    
+    .zoom-control input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      background: #d4af37;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal {
+      background: #1a1a1f;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 24px;
+      width: 320px;
+    }
+    
+    .modal h2 {
+      margin-bottom: 8px;
+      color: #d4af37;
+    }
+    
+    .modal .ring-info {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 16px;
+      text-transform: capitalize;
+    }
+    
+    .modal input {
+      width: 100%;
+      padding: 12px;
+      background: #0a0a0c;
+      border: 1px solid #333;
+      border-radius: 6px;
+      color: #e0e0e0;
+      font-size: 14px;
+    }
+    
+    .modal input:focus {
+      outline: none;
+      border-color: #d4af37;
+    }
+    
+    .modal-buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    
+    .modal button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    
+    .modal .cancel {
+      background: #333;
+      color: #aaa;
+    }
+    
+    .modal .submit {
+      background: #d4af37;
+      color: #0a0a0c;
+      font-weight: 600;
+    }
+    
+    .completion-date {
+      font-size: 11px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="saturn-container">
+      <canvas id="saturnCanvas"></canvas>
+    </div>
+    
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h1 class="logo">Saturn</h1>
+        <div class="view-indicator" id="viewIndicator">Year View</div>
+        <div class="week-nav" id="weekNav" style="display: none;">
+          <button onclick="prevWeek()">&#9664;</button>
+          <span id="weekLabel"></span>
+          <button onclick="nextWeek()">&#9654;</button>
+        </div>
+      </div>
+      
+      <div class="tabs">
+        <button id="tabActive" class="active" onclick="switchTab('active')">Active (<span id="activeCount">0</span>)</button>
+        <button id="tabCompleted" onclick="switchTab('completed')">Stars (<span id="completedCount">0</span>)</button>
+      </div>
+      
+      <div class="goals-list" id="goalsList">
+        <!-- Goals rendered here -->
+      </div>
+      
+      <div class="sidebar-footer">
+        <p class="hint">Click on a ring to add a goal</p>
+        <div class="zoom-control">
+          <label>Zoom: <span id="zoomValue">80%</span></label>
+          <input type="range" id="zoomSlider" min="30" max="150" value="80" oninput="updateZoom(this.value)" />
+        </div>
+      </div>
+    </aside>
+  </div>
+  
+    <div class="modal-overlay" id="modal" style="display: none;">
+    <div class="modal" onclick="event.stopPropagation()">
+      <h2>Add New Goal</h2>
+      <p class="ring-info" id="modalRingInfo">Adding to: inner ring</p>
+      <form id="addGoalForm">
+        <input type="text" name="title" id="goalTitle" placeholder="Goal title... (optional)" autofocus />
+        <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px;">
+          <label style="font-size: 12px; color: #888;">Color:</label>
+          <input type="color" name="color" id="goalColor" value="#f44" style="width: 40px; height: 30px; border: none; cursor: pointer;" />
+        </div>
+        <div style="margin-top: 12px;">
+          <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Deadline (optional)</label>
+          <input type="date" name="deadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+        </div>
+        <div class="modal-buttons">
+          <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="submit">Add Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ============================================
+    // UTILITIES
+    // ============================================
+    function generateId() {
+      if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+        return crypto.randomUUID();
+      }
+      return 'id-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+    }
+    
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+    
+    // ============================================
+    // DATA STORE
+    // ============================================
+    const STORAGE_KEY = 'saturn-goals-v1';
+    let goals = [];
+    let activeTab = 'active';
+    let selectedRing = 'inner';
+    
+    function getGoalColor(goal) {
+      if (goal.color && goal.color.length === 7) return goal.color;
+      return ringColors[goal.ring] || '#f44';
+    }
+    
+    function loadGoals() {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          goals = JSON.parse(stored);
+          // Ensure each goal has a valid color
+          goals.forEach(g => {
+            g.color = getGoalColor(g);
+          });
+        }
+      } catch (e) {}
+    }
+    
+    function saveGoals() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+    }
+    
+    function dateToOrbitPosition(date) {
+      const d = new Date(date);
+      const month = d.getMonth();
+      const week = d.getDate();
+      const weekOfMonth = (month * 30 + week) / 365;
+      return weekOfMonth;
+    }
+    
+    function addGoal(title, ring, deadline = null, color = null) {
+      // Generate default title if empty
+      if (!title || !title.trim()) {
+        title = 'GOAL ' + ring.toUpperCase();
+      }
+      const now = new Date();
+      const goalColor = color || ringColors[ring] || '#f44';
+      const newGoal = {
+        id: generateId(),
+        title: title.trim(),
+        ring,
+        orbitPosition: dateToOrbitPosition(now),
+        subtasks: [],
+        status: 'active',
+        brightness: 0.8,
+        size: 'normal',
+        deadline: deadline,
+        color: goalColor,
+        createdAt: now.toISOString(),
+        completedAt: null,
+        notes: '',
+        view: calendarView  // Assign current calendar view to goal
+      };
+      goals.push(newGoal);
+      saveGoals();
+      renderGoals();
+    }
+    
+    function updateGoalColor(id, color) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        goal.color = color;
+        saveGoals();
+      }
+    }
+    
+    function completeGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        goal.status = 'completed';
+        goal.completedAt = new Date().toISOString();
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function deleteGoal(id) {
+      if (confirm('Delete this goal?')) {
+        goals = goals.filter(g => g.id !== id);
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function showEditGoal(id) {
+      document.getElementById('goal-view-' + id).style.display = 'none';
+      document.getElementById('goal-edit-' + id).style.display = 'block';
+    }
+    
+    function cancelEditGoal(id) {
+      document.getElementById('goal-view-' + id).style.display = 'block';
+      document.getElementById('goal-edit-' + id).style.display = 'none';
+    }
+    
+    function saveEditGoal(id) {
+      const goal = goals.find(g => g.id === id);
+      if (goal) {
+        const newTitle = document.getElementById('edit-title-' + id).value.trim();
+        const newStart = document.getElementById('edit-start-' + id).value;
+        const deadlineInput = document.getElementById('edit-deadline-' + id).value;
+        const notesInput = document.getElementById('edit-notes-' + id).value;
+        if (newTitle) {
+          goal.title = newTitle;
+          if (newStart) {
+            const startDate = new Date(newStart);
+            const toweek = new Date();
+            toweek.setHours(23, 59, 59, 999);
+            // Clamp to toweek if in future
+            if (startDate > toweek) {
+              goal.createdAt = toweek.toISOString();
+              goal.orbitPosition = dateToOrbitPosition(toweek);
+            } else {
+              goal.createdAt = newStart + 'T00:00:00.000Z';
+              goal.orbitPosition = dateToOrbitPosition(newStart);
+            }
+          }
+          // Only update deadline if a new value is provided
+          if (deadlineInput) {
+            goal.deadline = deadlineInput;
+          }
+          goal.notes = notesInput || '';
+          saveGoals();
+          renderGoals();
+        }
+      }
+    }
+    
+    function addSubtask(goalId, title) {
+      const goal = goals.find(g => g.id === goalId);
+      const trimmedTitle = title.trim();
+      if (goal && trimmedTitle) {
+        goal.subtasks.push({
+          id: generateId(),
+          title: trimmedTitle,
+          completed: false
+        });
+        saveGoals();
+        renderGoals();
+      }
+    }
+    
+    function toggleSubtask(goalId, subtaskId) {
+      const goal = goals.find(g => g.id === goalId);
+      if (goal) {
+        const subtask = goal.subtasks.find(s => s.id === subtaskId);
+        if (subtask) {
+          subtask.completed = !subtask.completed;
+          saveGoals();
+          renderGoals();
+        }
+      }
+    }
+    
+    // ============================================
+    // CANVAS RENDERING
+    // ============================================
+    const canvas = document.getElementById('saturnCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, centerX, centerY;
+    let saturnRadius = 120;
+    let ringSpacing = 70;
+    let scale = 0.8;
+    let calendarView = 'year'; // 'year', 'month', 'week'
+    let isHoveringCenter = false;
+    
+    // Week navigation - starts from current week's Sunday
+    function getWeekStart(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      d.setDate(d.getDate() - day);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    let currentWeekStart = getWeekStart(new Date());
+    
+    function prevWeek() {
+      currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+      currentWeekStart = new Date(currentWeekStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
+    function nextWeek() {
+      currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+      currentWeekStart = new Date(currentWeekStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
+    function getWeekLabel() {
+      const endDate = new Date(currentWeekStart);
+      endDate.setDate(endDate.getDate() + 6);
+      const startStr = currentWeekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endStr = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return startStr + ' - ' + endStr;
+    }
+    
+    const NUM_RINGS = 7;
+    
+    function updateZoom(value) {
+      scale = value / 100;
+      document.getElementById('zoomValue').textContent = value + '%';
+      rings = getRings();
+    }
+    
+    function getRings() {
+      const scaledSaturn = saturnRadius * scale;
+      const scaledSpacing = ringSpacing * scale;
+      
+      if (calendarView === 'week') {
+        // Week view: 7 rings for days of week, Sun (inner) to Sat (outer)
+        const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        return dayNames.map((name, i) => ({
+          name: name,
+          label: name,
+          dayIndex: i,
+          radius: scaledSaturn + scaledSpacing * (i + 0.5)
+        }));
+      } else {
+        // Year/month view: original ring system
+        const ringNames = ['inner', '2', '3', '4', '5', '6', 'outer'];
+        return ringNames.map((name, i) => ({
+          name,
+          label: name.charAt(0).toUpperCase() + name.slice(1),
+          radius: scaledSaturn + scaledSpacing * (i + 0.5)
+        }));
+      }
+    }
+    
+    let rings = getRings();
+    
+    const ringColors = {
+      inner: '#f44',  // red
+      '2': '#f84',    // orange
+      '3': '#dd4',    // yellow
+      '4': '#4a9',    // green
+      '5': '#4af',    // blue
+      '6': '#64f',    // indigo
+      outer: '#a4f'   // violet
+    };
+    
+    function screenToScaled(sx, sy) {
+      // Convert screen coordinates to scaled coordinates
+      return {
+        x: centerX + (sx - centerX) / scale,
+        y: centerY + (sy - centerY) / scale
+      };
+    }
+    
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width;
+      canvas.height = height;
+      centerX = width / 2;
+      centerY = height / 2;
+    }
+    
+    function draw() {
+      try {
+        // Clear
+        ctx.fillStyle = '#050508';
+        ctx.fillRect(0, 0, width, height);
+        
+        // Apply scale - translate to center, scale, then translate back
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.scale(scale, scale);
+        ctx.translate(-centerX, -centerY);
+        
+        // Star field
+        drawStarField();
+        
+        // Rings
+        rings.forEach((ring, i) => drawRing(ring, i === 0, i === rings.length - 1));
+        
+        // Draw calendar labels based on view
+        drawCalendarLabels();
+        
+        // Draw current date indicator
+        drawCurrentDate();
+        
+        // Draw creation dates as stars (behind moons) - only for current view
+        goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+          try {
+            drawCreationDate(moon);
+          } catch (e) {
+            console.error('Error drawing creation date:', e);
+          }
+        });
+        
+        // Moons (with error handling) - only for current view
+        goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+          try {
+            drawMoon(moon);
+          } catch (e) {
+            console.error('Error drawing moon:', e);
+          }
+        });
+        
+        // Draw dragged moon at cursor
+        if (dragGoal && dragPos) {
+          try {
+            drawDragMoon(dragGoal, dragPos.x, dragPos.y);
+          } catch (e) {
+            console.error('Error drawing dragged moon:', e);
+          }
+        }
+        
+        // Saturn body
+        drawSaturn();
+        
+        // Hexagram
+        drawHexagram();
+        
+        ctx.restore();
+        
+        // Draw tooltip in screen space (after restore)
+        if (tooltip.show && tooltip.title) {
+          const rect = canvas.getBoundingClientRect();
+          const sx = tooltip.x * scale + centerX * (1 - scale);
+          const sy = tooltip.y * scale + centerY * (1 - scale);
+          const textWidth = ctx.measureText(tooltip.title).width;
+          const padding = 8;
+          const boxX = sx - textWidth/2 - padding;
+          const boxY = sy - 35;
+          const boxW = textWidth + padding * 2;
+          const boxH = 20;
+          
+          ctx.fillStyle = 'rgba(20, 20, 25, 0.95)';
+          ctx.beginPath();
+          ctx.moveTo(boxX + 4, boxY);
+          ctx.lineTo(boxX + boxW - 4, boxY);
+          ctx.quadraticCurveTo(boxX + boxW, boxY, boxX + boxW, boxY + 4);
+          ctx.lineTo(boxX + boxW, boxY + boxH - 4);
+          ctx.quadraticCurveTo(boxX + boxW, boxY + boxH, boxX + boxW - 4, boxY + boxH);
+          ctx.lineTo(boxX + 4, boxY + boxH);
+          ctx.quadraticCurveTo(boxX, boxY + boxH, boxX, boxY + boxH - 4);
+          ctx.lineTo(boxX, boxY + 4);
+          ctx.quadraticCurveTo(boxX, boxY, boxX + 4, boxY);
+          ctx.closePath();
+          ctx.fill();
+          
+          const borderColor = tooltip.color || '#d4af37';
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          
+          ctx.fillStyle = '#e0e0e0';
+          ctx.font = '12px Segoe UI, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(tooltip.title, sx, sy - 20);
+        }
+      } catch (e) {
+        console.error('Error in draw():', e);
+      }
+      
+      requestAnimationFrame(draw);
+    }
+    
+    function drawStarField() {
+      // Parallax: stars scale slower than the rest, expanding when zoomed out
+      const starScale = 1 / scale; // More zoomed out = larger star field
+      const fieldWidth = width * starScale;
+      const fieldHeight = height * starScale;
+      const offsetX = (fieldWidth - width) / 2;
+      const offsetY = (fieldHeight - height) / 2;
+      
+      // More stars when zoomed out to fill black space
+      const numStars = Math.floor(200 * starScale * starScale);
+      
+      for (let i = 0; i < numStars; i++) {
+        const x = (Math.sin(i * 12345) * 0.5 + 0.5) * fieldWidth - offsetX;
+        const y = (Math.cos(i * 12345 * 1.3) * 0.5 + 0.5) * fieldHeight - offsetY;
+        const size = (Math.sin(i * 0.7) * 0.5 + 0.5) * 2 + 0.5;
+        const brightness = (Math.cos(i * 0.5) * 0.3 + 0.5) * 0.6;
+        
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(200, 220, 255, ${brightness})`;
+        ctx.fill();
+      }
+    }
+    
+    function drawRing(ring, isInner, isOuter) {
+      const ringColor = ringColors[ring.name] || '#d4af37';
+      
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, ring.radius, 0, Math.PI * 2);
+      ctx.strokeStyle = hexToRgba(ringColor, 0.25);
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      
+      // Tick marks - 24 divisions for week view, 12 for others
+      const tickCount = calendarView === 'week' ? 24 : 12;
+      for (let i = 0; i < tickCount; i++) {
+        const angle = (i / tickCount) * Math.PI * 2 - Math.PI / 2;
+        const innerR = ring.radius - 6;
+        const outerR = ring.radius + 6;
+        
+        ctx.beginPath();
+        ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
+        ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
+        ctx.strokeStyle = hexToRgba(ringColor, 0.3);
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+    
+    let hoveredMoon = null;
+    let tooltip = { show: false, x: 0, y: 0, title: '' };
+    let dragGoal = null;
+    let dragPos = null;
+    let dragDeadline = null;
+    let isDragging = false;
+    let hadDragged = false;
+    let dragStartPos = null;
+    
+    function hexToRgba(hex, alpha) {
+      // Handle short hex like #fa4
+      if (hex.length === 4) {
+        hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+      }
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+    
+    function drawCurrentDate() {
+      const now = new Date();
+      
+      // Calculate angle based on calendar view
+      let angle;
+      if (calendarView === 'week') {
+        // Hourly position for week view - 24 hours around the circle
+        const hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+        const hourPos = hours / 24;
+        angle = hourPos * Math.PI * 2 - Math.PI / 2;
+      } else if (calendarView === 'month') {
+        // Monthly position - points to current week in the month
+        const weekOfMonth = now.getDate();
+        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const weekPos = (weekOfMonth - 1) / weeksInMonth;
+        angle = weekPos * Math.PI * 2 - Math.PI / 2;
+      } else {
+        // Daily position for year view
+        const currentOrbit = dateToOrbitPosition(now);
+        angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+      }
+      
+      // Draw line from center through all rings extending past outer ring
+      const outerRing = rings[rings.length - 1];
+      const lineEnd = outerRing ? outerRing.radius + 30 : 400;
+      
+      ctx.save();
+      
+      // Style based on calendar view
+      if (calendarView === 'year') {
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 1;
+      } else if (calendarView === 'month') {
+        ctx.setLineDash([8, 2]);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+        ctx.lineWidth = 1.5;
+      } else {
+        ctx.setLineDash([8, 2]);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+        ctx.lineWidth = 1.5;
+      }
+      
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.lineTo(
+        centerX + Math.cos(angle) * lineEnd,
+        centerY + Math.sin(angle) * lineEnd
+      );
+      ctx.stroke();
+      
+      ctx.restore();
+    }
+    
+    function drawCreationDate(moon) {
+      if (!moon || !moon.ring || !moon.createdAt) return;
+      
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      // Calculate view opacity based on calendar view
+      let viewOpacity = 1;
+      if (calendarView === 'month') viewOpacity = 0.25;
+      else if (calendarView === 'week') viewOpacity = 0.1;
+      
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Check if creation date is before Jan 1 of current year
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const jan1 = new Date(currentYear, 0, 1);
+      const created = new Date(moon.createdAt);
+      const isPastYear = created < jan1;
+      
+      // Position at creation date
+      const creationOrbit = dateToOrbitPosition(moon.createdAt);
+      const angle = creationOrbit * Math.PI * 2 - Math.PI / 2;
+      const x = centerX + Math.cos(angle) * ring.radius;
+      const y = centerY + Math.sin(angle) * ring.radius;
+      
+      // Star is 75% smaller if past year (25% of normal size)
+      const baseSize = 12;
+      const starSize = isPastYear ? baseSize * 0.25 : baseSize;
+      
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + Math.PI / 2);
+      
+      // Apply view opacity
+      ctx.globalAlpha = viewOpacity;
+      
+      // Draw dotted line from center to star if past year
+      if (isPastYear) {
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.globalAlpha = viewOpacity;
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle + Math.PI / 2);
+        ctx.globalAlpha = viewOpacity;
+      }
+      
+      // First diagonal
+      ctx.beginPath();
+      ctx.moveTo(0, -starSize);
+      ctx.lineTo(starSize * 0.3, 0);
+      ctx.lineTo(0, starSize);
+      ctx.lineTo(-starSize * 0.3, 0);
+      ctx.closePath();
+      
+      if (isPastYear) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      
+      // Second diagonal
+      ctx.beginPath();
+      ctx.moveTo(-starSize, 0);
+      ctx.lineTo(0, -starSize * 0.3);
+      ctx.lineTo(starSize, 0);
+      ctx.lineTo(0, starSize * 0.3);
+      ctx.closePath();
+      
+      if (isPastYear) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+      
+      ctx.restore();
+    }
+    
+    function drawTimeBlock(moon) {
+      if (!moon || !moon.ring) return;
+      
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Get start and end times (in hours)
+      const startHour = parseFloat(moon.createdAt) || 0;
+      const endHour = parseFloat(moon.deadline) || startHour + 1;
+      
+      // Convert to angles
+      const startAngle = (startHour / 24) * Math.PI * 2 - Math.PI / 2;
+      const endAngle = (endHour / 24) * Math.PI * 2 - Math.PI / 2;
+      
+      // Calculate positions on ring
+      const x1 = centerX + Math.cos(startAngle) * ring.radius;
+      const y1 = centerY + Math.sin(startAngle) * ring.radius;
+      const x2 = centerX + Math.cos(endAngle) * ring.radius;
+      const y2 = centerY + Math.sin(endAngle) * ring.radius;
+      
+      // Draw thick line segment
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      
+      // Draw endpoints
+      ctx.beginPath();
+      ctx.arc(x1, y1, 5, 0, Math.PI * 2);
+      ctx.arc(x2, y2, 5, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      
+      // Draw label
+      ctx.globalAlpha = 1;
+      ctx.font = '9px Segoe UI, sans-serif';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      const midAngle = (startAngle + endAngle) / 2;
+      const labelR = ring.radius + 15;
+      const lx = centerX + Math.cos(midAngle) * labelR;
+      const ly = centerY + Math.sin(midAngle) * labelR;
+      const startStr = Math.floor(startHour).toString().padStart(2, '0');
+      const endStr = Math.floor(endHour).toString().padStart(2, '0');
+      ctx.fillText(startStr + ':00-' + endStr + ':00', lx, ly);
+      
+      ctx.restore();
+    }
+    
+    function drawMoon(moon) {
+      // For week view, draw as time block instead of moon
+      if (calendarView === 'week' && moon.view === 'week') {
+        drawTimeBlock(moon);
+        return;
+      }
+      
+      // Validate moon has required properties
+      if (!moon || !moon.ring || typeof moon.orbitPosition !== 'number') {
+        return;
+      }
+      
+      const ring = rings.find(r => r.name === moon.ring);
+      if (!ring) return;
+      
+      // Calculate view opacity based on calendar view
+      let viewOpacity = 1;
+      if (calendarView === 'month') viewOpacity = 0.25;
+      else if (calendarView === 'week') viewOpacity = 0.1;
+      
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      
+      // Calculate waning based on deadline
+      let waning = 1;
+      let deadlineAngle = null;
+      if (moon.deadline) {
+        const now = new Date();
+        const created = moon.createdAt ? new Date(moon.createdAt) : now;
+        const deadline = new Date(moon.deadline);
+        const totalTime = deadline - created;
+        const elapsedTime = now - created;
+        
+        if (totalTime > 0) {
+          waning = Math.max(0.1, 1 - (elapsedTime / totalTime));
+        }
+        
+        // Deadline position on ring
+        deadlineAngle = dateToOrbitPosition(moon.deadline) * Math.PI * 2 - Math.PI / 2;
+      }
+      
+      // Calculate moon size based on waning
+      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
+      const size = baseSize * waning;
+      
+      // Position always at current date
+      const now = new Date();
+      const currentOrbit = dateToOrbitPosition(now);
+      const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+      const x = centerX + Math.cos(angle) * ring.radius;
+      const y = centerY + Math.sin(angle) * ring.radius;
+      
+      if (size < 1) return; // Don't draw if too small
+      
+      // Glow with view opacity
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
+      gradient.addColorStop(0, hexToRgba(color, 0.4 * waning * viewOpacity));
+      gradient.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(x, y, size * 2, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      
+      // Body (waning = filled portion) with view opacity
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = moon.status === 'stalled' ? '#666' : hexToRgba(color, waning * viewOpacity);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.globalAlpha = viewOpacity;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      
+      // Draw deadline moon (outline at deadline position)
+      if (deadlineAngle !== null) {
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        // Outer ring for deadline
+        ctx.beginPath();
+        ctx.arc(dx, dy, 12, 0, Math.PI * 2);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = viewOpacity;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        
+        // Inner glow for deadline
+        const deadlineGradient = ctx.createRadialGradient(dx, dy, 0, dx, dy, 16);
+        deadlineGradient.addColorStop(0, hexToRgba(color, 0.3));
+        deadlineGradient.addColorStop(1, 'transparent');
+        ctx.beginPath();
+        ctx.arc(dx, dy, 16, 0, Math.PI * 2);
+        ctx.fillStyle = deadlineGradient;
+        ctx.fill();
+      }
+      
+      // Subtasks
+      if (moon.subtasks && Array.isArray(moon.subtasks)) {
+        moon.subtasks.forEach((subtask, i) => {
+          const trailAngle = angle - (i + 1) * 0.15;
+          const trailDist = 25 + i * 8;
+          const tx = x + Math.cos(trailAngle) * trailDist;
+          const ty = y + Math.sin(trailAngle) * trailDist;
+          
+          ctx.beginPath();
+          ctx.arc(tx, ty, subtask.completed ? 4 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = subtask.completed ? '#4a9' : hexToRgba(color, 0.6);
+          ctx.fill();
+        });
+      }
+    }
+    
+    function drawDragMoon(moon, x, y) {
+      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      const baseSize = moon.size === 'large' ? 18 : moon.size === 'small' ? 10 : 14;
+      const size = baseSize * 1.2; // Slightly larger when dragging
+      
+      // Glow
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, size * 2);
+      gradient.addColorStop(0, hexToRgba(color, 0.5));
+      gradient.addColorStop(1, 'transparent');
+      ctx.beginPath();
+      ctx.arc(x, y, size * 2, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      
+      // Body
+      ctx.beginPath();
+      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    
+    function drawCalendarLabels() {
+      const now = new Date();
+      const outerRing = rings.find(r => r.name === 'outer');
+      if (!outerRing) return;
+      
+      const labelRadius = outerRing.radius + 25;
+      const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      
+      ctx.font = '9pt Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      if (calendarView === 'year') {
+        // Draw month labels around the outer ring
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          const x = centerX + Math.cos(angle) * labelRadius;
+          const y = centerY + Math.sin(angle) * labelRadius;
+          
+          // Highlight current month
+          if (i === now.getMonth()) {
+            ctx.fillStyle = gold;
+            ctx.font = 'bold 9pt Segoe UI, sans-serif';
+          } else {
+            ctx.fillStyle = faint;
+            ctx.font = '9pt Segoe UI, sans-serif';
+          }
+          
+          ctx.fillText(months[i], x, y);
+        }
+      } else if (calendarView === 'month') {
+        // Draw week numbers around the outer ring
+        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
+        
+        for (let i = 0; i < weeksInMonth; i += 5) { // Every 5 weeks to avoid clutter
+          const angle = (i / weeksInMonth) * Math.PI * 2 - Math.PI / 2;
+          const x = centerX + Math.cos(angle) * labelRadius;
+          const y = centerY + Math.sin(angle) * labelRadius;
+          
+          // Highlight current week
+          if (i + 1 === now.getDate()) {
+            ctx.fillStyle = gold;
+            ctx.font = 'bold 9pt Segoe UI, sans-serif';
+          } else {
+            ctx.fillStyle = faint;
+            ctx.font = '9pt Segoe UI, sans-serif';
+          }
+          
+          ctx.fillText((i + 1).toString(), x, y);
+        }
+      } else if (calendarView === 'week') {
+        // Draw hour markers around the outer ring
+        const gold = '#d4af37';
+        const faint = 'rgba(212, 175, 55, 0.4)';
+        ctx.fillStyle = gold;
+        
+        for (let i = 0; i < 24; i++) { // Every hour
+          const angle = (i / 24) * Math.PI * 2 - Math.PI / 2;
+          const x = centerX + Math.cos(angle) * labelRadius;
+          const y = centerY + Math.sin(angle) * labelRadius;
+          
+          // Highlight current hour
+          if (i === now.getHours()) {
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 9pt Segoe UI, sans-serif';
+          } else {
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.4)';
+            ctx.font = '8pt Segoe UI, sans-serif';
+          }
+          
+          const hourStr = i.toString();
+          ctx.fillText(hourStr, x, y);
+        }
+      }
+    }
+    
+    function drawSaturn() {
+      // Get inner ring radius for scaling reference
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      
+      // Draw date and time at center
+      const now = new Date();
+      
+      // Saturn planet body
+      const gradient = ctx.createRadialGradient(
+        centerX - planetRadius * 0.3, centerY - planetRadius * 0.3, 0,
+        centerX, centerY, planetRadius
+      );
+      gradient.addColorStop(0, '#5a5a62');
+      gradient.addColorStop(0.5, '#3a3a42');
+      gradient.addColorStop(1, '#1a1a1f');
+      
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, planetRadius, 0, Math.PI * 2);
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.strokeStyle = '#3a3a42';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      
+      // Outer glow when hovering
+      if (isHoveringCenter) {
+        const glowGradient = ctx.createRadialGradient(
+          centerX, centerY, planetRadius * 0.8,
+          centerX, centerY, planetRadius * 1.5
+        );
+        glowGradient.addColorStop(0, 'rgba(212, 175, 55, 0.4)');
+        glowGradient.addColorStop(1, 'transparent');
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, planetRadius * 1.5, 0, Math.PI * 2);
+        ctx.fillStyle = glowGradient;
+        ctx.fill();
+      }
+      
+      
+      // Saturn's rings (top-down perspective)
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, planetRadius * 1.3, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(180, 160, 140, 0.3)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      
+      ctx.beginPath();
+      ctx.arc(0, 0, planetRadius * 1.6, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(160, 140, 120, 0.25)';
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      
+      ctx.restore();
+      
+      // Date and time text - show based on calendar view
+      const weekStr = now.getDate().toString().padStart(2, '0');
+      const monthStr = (now.getMonth() + 1).toString().padStart(2, '0');
+      const yearStr = now.getFullYear().toString();
+      const monthName = now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+      
+      const gold = '#d4af37';
+      const gray = '#666';
+      
+      ctx.font = 'bold 14pt Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      if (calendarView === 'year') {
+        // Year view: DD/MM stacked above YYYY - highlight YYYY
+        ctx.fillStyle = gray;
+        ctx.fillText(weekStr + '/' + monthStr, centerX, centerY - 8);
+        ctx.font = 'bold 10pt Segoe UI, sans-serif';
+        ctx.fillStyle = gold;
+        ctx.fillText(yearStr, centerX, centerY + 8);
+      } else if (calendarView === 'month') {
+        // Month view: DD above MM/YYYY - highlight MM/YYYY
+        ctx.fillStyle = gray;
+        ctx.fillText(weekStr, centerX, centerY - 8);
+        ctx.font = 'bold 10pt Segoe UI, sans-serif';
+        ctx.fillStyle = gold;
+        ctx.fillText(monthName + ' ' + yearStr, centerX, centerY + 8);
+      } else {
+        // Day view: HH:MM above DD/MM/YYYY - highlight DD/MM/YYYY
+        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        ctx.fillStyle = gray;
+        ctx.fillText(timeStr, centerX, centerY - 8);
+        ctx.font = 'bold 10pt Segoe UI, sans-serif';
+        ctx.fillStyle = gold;
+        ctx.fillText(weekStr + '/' + monthStr + '/' + yearStr, centerX, centerY + 8);
+      }
+    }
+    
+    function drawHexagram() {
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const size = planetRadius * 0.8;
+      const points = 6;
+      
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      // No rotation - keep upright with point at 12 o'clock
+      
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+      ctx.lineWidth = 1.5;
+      
+      // Single triangle
+      ctx.beginPath();
+      for (let i = 0; i <= points; i++) {
+        const ang = (i / points) * Math.PI * 2 - Math.PI / 2;
+        const x = Math.cos(ang) * size;
+        const y = Math.sin(ang) * size;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      
+      ctx.restore();
+    }
+    
+    // ============================================
+    // UI
+    // ============================================
+    function getRingLabel(ringName) {
+      const labels = { inner: 'This Week', middle: 'This Month', outer: 'Long Horizon' };
+      return labels[ringName] || ringName;
+    }
+    
+    function renderGoals() {
+      const list = document.getElementById('goalsList');
+      
+      // Filter goals by calendar view - only show goals matching current view
+      const viewFilter = calendarView;
+      const activeGoals = goals.filter(g => g.status === 'active' && (g.view || 'year') === viewFilter);
+      const completedGoals = goals.filter(g => g.status === 'completed' && (g.view || 'year') === viewFilter)
+        .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+      
+      // Update header to show current view
+      const viewLabels = { year: 'Year', month: 'Month', week: 'Day' };
+      document.getElementById('activeCount').textContent = activeGoals.length;
+      document.getElementById('completedCount').textContent = completedGoals.length;
+      
+      if (activeTab === 'active') {
+        if (activeGoals.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <p>No active goals</p>
+              <p class="hint">Click on a ring to add one</p>
+            </div>
+          `;
+          return;
+        }
+        
+        list.innerHTML = activeGoals.map(goal => `
+          <div class="goal-card" id="goal-card-${goal.id}">
+            <div class="goal-header">
+              <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
+              <div class="goal-actions">
+                <input type="color" class="color-picker" value="${getGoalColor(goal)}" onchange="updateGoalColor('${goal.id}', this.value)" title="Moon color" />
+                <button class="edit-btn" onclick="showEditGoal('${goal.id}')" title="Edit">✎</button>
+                <button class="complete-btn" onclick="completeGoal('${goal.id}')">✓</button>
+                <button class="delete-btn" onclick="deleteGoal('${goal.id}')">×</button>
+              </div>
+            </div>
+            <div id="goal-view-${goal.id}">
+              <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
+              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
+              ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+            </div>
+            <div id="goal-edit-${goal.id}" style="display: none;">
+              <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
+              <div style="margin-top: 8px;">
+                <label style="font-size: 11px; color: #666;">Start:</label>
+                <input type="date" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? goal.createdAt.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
+              </div>
+              <div style="margin-top: 8px;">
+                <label style="font-size: 11px; color: #666;">Deadline:</label>
+                <input type="date" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline || ''}" />
+              </div>
+              <div style="margin-top: 8px;">
+                <label style="font-size: 11px; color: #666;">Notes:</label>
+                <textarea class="edit-notes" id="edit-notes-${goal.id}" placeholder="Add notes..." style="width: 100%; padding: 6px; background: #151518; border: 1px solid #333; border-radius: 4px; color: #e0e0e0; font-size: 12px; resize: vertical; min-height: 60px;">${goal.notes || ''}</textarea>
+              </div>
+              <div class="edit-actions">
+                <button class="save-btn" onclick="saveEditGoal('${goal.id}')">Save</button>
+                <button class="cancel-btn" onclick="cancelEditGoal('${goal.id}')">Cancel</button>
+              </div>
+            </div>
+            <div class="subtasks">
+              ${goal.subtasks.map(s => `
+                <div class="subtask ${s.completed ? 'completed' : ''}" onclick="toggleSubtask('${goal.id}', '${s.id}')">
+                  <span>${s.completed ? '☑' : '☐'}</span>
+                  ${escapeHtml(s.title)}
+                </div>
+              `).join('')}
+              <div class="add-subtask">
+                <input type="text" name="subtask" placeholder="+ Add subtask..." 
+                  onkeydown="if(event.key==='Enter'){addSubtask('${goal.id}',this.value);this.value=''}" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        if (completedGoals.length === 0) {
+          list.innerHTML = `
+            <div class="empty-state">
+              <p>No completed goals yet</p>
+              <p class="hint">Complete a goal to see it here as a star</p>
+            </div>
+          `;
+          return;
+        }
+        
+        list.innerHTML = completedGoals.map(goal => `
+          <div class="goal-card completed">
+            <div class="goal-header">
+              <span class="goal-ring completed">★ Star</span>
+              <span class="completion-date">${new Date(goal.completedAt).toLocaleDateString()}</span>
+            </div>
+            <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
+          </div>
+        `).join('');
+      }
+    }
+    
+    function switchTab(tab) {
+      activeTab = tab;
+      document.getElementById('tabActive').classList.toggle('active', tab === 'active');
+      document.getElementById('tabCompleted').classList.toggle('active', tab === 'completed');
+      renderGoals();
+    }
+    
+    function openModal(ring) {
+      selectedRing = ring;
+      document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
+      
+      // Set default color based on ring
+      const ringKey = String(ring);
+      const defaultColor = ringColors[ringKey] || '#f44';
+      const colorInput = document.getElementById('goalColor');
+      if (colorInput) {
+        colorInput.value = defaultColor;
+      }
+      
+      // Set default deadline based on calendar view
+      const deadlineInput = document.querySelector('input[name="deadline"]');
+      if (deadlineInput) {
+        const now = new Date();
+        if (calendarView === 'month') {
+          // Default to end of current month
+          const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          deadlineInput.value = endOfMonth.toISOString().split('T')[0];
+        } else if (calendarView === 'week') {
+          // Default to end of current week
+          const endOfWeek = new Date(now);
+          endOfWeek.setDate(now.getDate() + (7 - now.getDay()));
+          deadlineInput.value = endOfWeek.toISOString().split('T')[0];
+        } else {
+          // Year view - no default deadline
+          deadlineInput.value = '';
+        }
+      }
+      
+      document.getElementById('modal').style.display = 'flex';
+      document.querySelector('.modal input').focus();
+    }
+    
+    function closeModal() {
+      document.getElementById('modal').style.display = 'none';
+    }
+    
+    document.getElementById('addGoalForm').onsubmit = function(e) {
+      e.preventDefault();
+      const form = e.target;
+      const title = form.title.value.trim();
+      const deadline = form.deadline.value || null;
+      const color = form.color.value || ringColors[selectedRing] || '#f44';
+      addGoal(title, selectedRing, deadline, color);
+      closeModal();
+      form.title.value = '';
+      form.deadline.value = '';
+    };
+    
+    document.getElementById('modal').onclick = function(e) {
+      if (e.target === this) closeModal();
+    };
+    
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+    
+    // Canvas hover handler
+    canvas.onmousemove = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const { x: mx, y: my } = screenToScaled(sx, sy);
+      
+      // Check if hovering over center planet
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const distToCenter = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+      isHoveringCenter = distToCenter < planetRadius;
+      
+      if (isHoveringCenter) {
+        canvas.style.cursor = 'pointer';
+        return;
+      }
+      
+      // Handle deadline dragging
+      if (dragDeadline) {
+        hadDragged = true;
+        const angle = Math.atan2(my - centerY, mx - centerX);
+        const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
+        
+        // Convert orbit position to date for this year
+        const weekOfYear = Math.floor(newOrbitPos * 365);
+        const deadline = new Date();
+        deadline.setMonth(0);
+        deadline.setDate(weekOfYear + 1);
+        
+        const goal = goals.find(g => g.id === dragDeadline.id);
+        if (goal) {
+          goal.deadline = deadline.toISOString().split('T')[0];
+          saveGoals();
+          renderGoals();
+        }
+        return;
+      }
+      
+      // Handle moon dragging
+      if (dragGoal) {
+        // Check if moved significantly
+        if (dragStartPos) {
+          const dx = mx - dragStartPos.x;
+          const dy = my - dragStartPos.y;
+          if (Math.sqrt(dx*dx + dy*dy) > 5) {
+            hadDragged = true;
+          }
+        }
+        dragPos = { x: mx, y: my };
+        canvas.style.cursor = 'grabbing';
+        return;
+      }
+      
+      // Check for deadline hover first - only for current view
+      const currentRings = rings;
+      let overDeadline = null;
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+        if (dist < 20) {
+          overDeadline = goal;
+          break;
+        }
+      }
+      
+      if (overDeadline) {
+        tooltip = { show: true, x: mx, y: my, title: 'Drag to change deadline', color: overDeadline.color || ringColors[overDeadline.ring] };
+        canvas.style.cursor = 'ew-resize';
+        return;
+      }
+      
+      // Check for creation date star hover - only for current view
+      let overCreation = null;
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
+        const cx = centerX + Math.cos(creationAngle) * ring.radius;
+        const cy = centerY + Math.sin(creationAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - cx) ** 2 + (my - cy) ** 2);
+        if (dist < 20) {
+          overCreation = goal;
+          break;
+        }
+      }
+      
+      if (overCreation) {
+        const created = new Date(overCreation.createdAt);
+        const dateStr = created.toLocaleDateString('en-US', { month: 'short', week: 'numeric', year: 'numeric' });
+        tooltip = { show: true, x: mx, y: my, title: 'Created: ' + dateStr, color: overCreation.color || ringColors[overCreation.ring] };
+        canvas.style.cursor = 'default';
+        return;
+      }
+      
+      // Check for moon hover (always at current date)
+      const nowHover = new Date();
+      const currentOrbitHover = dateToOrbitPosition(nowHover);
+      
+      let found = null;
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const angle = currentOrbitHover * Math.PI * 2 - Math.PI / 2;
+        const gx = centerX + Math.cos(angle) * ring.radius;
+        const gy = centerY + Math.sin(angle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
+        if (dist < 20) {
+          found = goal;
+          break;
+        }
+      }
+      
+      if (found) {
+        tooltip = { show: true, x: mx, y: my, title: found.title, color: found.color || ringColors[found.ring] };
+        canvas.style.cursor = 'grab';
+      } else {
+        tooltip.show = false;
+        // Check if over ring to add goal
+        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+        let overRing = false;
+        const currentRings = rings;
+        for (const ring of currentRings) {
+          if (Math.abs(dist - ring.radius) < 15) {
+            overRing = true;
+            break;
+          }
+        }
+        canvas.style.cursor = overRing ? 'pointer' : 'default';
+      }
+    };
+    
+    canvas.onmouseup = function(e) {
+      // Get latest rings for drop detection
+      const currentRings = rings;
+      
+      if (dragDeadline) {
+        dragDeadline = null;
+      }
+      
+      if (dragGoal) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const { x: mx, y: my } = screenToScaled(sx, sy);
+        const dist = Math.sqrt((mx - centerX) ** 2 + (my - centerY) ** 2);
+        
+        let handled = false;
+        
+        // Check if dropped on a ring
+        for (const ring of currentRings) {
+          if (Math.abs(dist - ring.radius) < 20) {
+            const draggedGoal = goals.find(g => g.id === dragGoal.id);
+            if (draggedGoal && ring.name !== draggedGoal.ring) {
+              // Check if there's another goal on this ring at similar position
+              const positionThreshold = 0.05;
+              const otherGoal = goals.find(g => 
+                g.id !== draggedGoal.id && 
+                g.ring === ring.name && 
+                g.status === 'active' &&
+                Math.abs(g.orbitPosition - draggedGoal.orbitPosition) < positionThreshold
+              );
+              
+              if (otherGoal) {
+                // Swap positions
+                const tempOrbit = otherGoal.orbitPosition;
+                otherGoal.orbitPosition = draggedGoal.orbitPosition;
+                draggedGoal.orbitPosition = tempOrbit;
+              } else {
+                // Move goal to new ring
+                draggedGoal.ring = ring.name;
+              }
+              saveGoals();
+              renderGoals();
+              handled = true;
+            }
+            break;
+          }
+        }
+        
+        // If not dropped on a different ring, update orbit position based on angle
+        if (!handled) {
+          const draggedGoal = goals.find(g => g.id === dragGoal.id);
+          if (draggedGoal) {
+            const angle = Math.atan2(my - centerY, mx - centerX);
+            const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
+            
+            // Get current date position
+            const now = new Date();
+            const currentOrbitPos = dateToOrbitPosition(now);
+            
+            // If dragging past current date and no deadline exists, create one
+            // If dragging past current date and deadline exists, update it
+            if (newOrbitPos > currentOrbitPos) {
+              // Create/update deadline based on position
+              const deadlineDay = Math.floor(newOrbitPos * 365);
+              const deadlineDate = new Date();
+              deadlineDate.setMonth(0);
+              deadlineDate.setDate(deadlineDay + 1);
+              draggedGoal.deadline = deadlineDate.toISOString().split('T')[0];
+              
+              // Move moon to current date (keep creation date)
+              draggedGoal.orbitPosition = currentOrbitPos;
+            } else {
+              // Update creation date based on new position
+              draggedGoal.orbitPosition = newOrbitPos;
+              const weekOfYear = Math.floor(newOrbitPos * 365);
+              const newDate = new Date();
+              newDate.setMonth(0);
+              newDate.setDate(weekOfYear + 1);
+              draggedGoal.createdAt = newDate.toISOString();
+            }
+            
+            saveGoals();
+            renderGoals();
+          }
+        }
+        
+        dragGoal = null;
+        dragPos = null;
+      }
+      
+      isDragging = false;
+      dragStartPos = null;
+    };
+    
+    canvas.onmouseleave = function() {
+      dragGoal = null;
+      dragPos = null;
+      dragDeadline = null;
+      isDragging = false;
+      dragStartPos = null;
+      hadDragged = false;
+      isHoveringCenter = false;
+    };
+    
+    // Canvas mousedown to start drag
+    canvas.onmousedown = function(e) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const { x: mx, y: my } = screenToScaled(sx, sy);
+      
+      dragStartPos = { x: mx, y: my };
+      hadDragged = false;
+      
+      const currentRings = rings;
+      
+      // Check for deadline drag - only for current view
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+        if (dist < 20) {
+          dragDeadline = goal;
+          isDragging = true;
+          canvas.style.cursor = 'ew-resize';
+          return;
+        }
+      }
+      
+      // Check for moon drag (always at current date)
+      const now = new Date();
+      const currentOrbit = dateToOrbitPosition(now);
+      
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
+        const ring = currentRings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+        const gx = centerX + Math.cos(angle) * ring.radius;
+        const gy = centerY + Math.sin(angle) * ring.radius;
+        
+        const dist = Math.sqrt((mx - gx) ** 2 + (my - gy) ** 2);
+        if (dist < 20) {
+          dragGoal = goal;
+          dragPos = { x: mx, y: my };
+          isDragging = true;
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+      }
+    };
+    
+    // Canvas click handler
+    canvas.onclick = function(e) {
+      // Don't create goal if we were dragging
+      if (hadDragged) {
+        hadDragged = false;
+        return;
+      }
+      
+      hadDragged = false;
+      
+      const rect = canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const { x, y } = screenToScaled(sx, sy);
+      
+      // Check if clicked on center planet (to cycle calendar view)
+      const innerRing = rings.find(r => r.name === 'inner');
+      const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
+      const distToCenter = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+      if (distToCenter < planetRadius) {
+        // Cycle: year -> month -> week -> year
+        if (calendarView === 'year') calendarView = 'month';
+        else if (calendarView === 'month') calendarView = 'week';
+        else calendarView = 'year';
+        
+        updateViewIndicator();
+        renderGoals();
+        return;
+      }
+      
+      // Check if clicked on creation date star - only for current view
+      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
+        const ring = rings.find(r => r.name === goal.ring);
+        if (!ring) continue;
+        
+        const creationAngle = dateToOrbitPosition(goal.createdAt) * Math.PI * 2 - Math.PI / 2;
+        const cx = centerX + Math.cos(creationAngle) * ring.radius;
+        const cy = centerY + Math.sin(creationAngle) * ring.radius;
+        
+        const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+        if (dist < 20) {
+          // Open edit panel for this goal
+          showEditGoal(goal.id);
+          return;
+        }
+      }
+      
+      const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+      
+      // Get latest rings
+      for (const ring of rings) {
+        if (Math.abs(dist - ring.radius) < 15) {
+          // Check if this ring already has any goal
+          const ringHasGoal = goals.some(g => 
+            g.status === 'active' && g.ring === ring.name
+          );
+          
+          if (!ringHasGoal) {
+            // Ring is empty - add goal here
+            openModal(ring.name);
+          } else {
+            // Ring has goal - find first empty ring
+            const emptyRing = rings.find(r => {
+              const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
+              return !hasGoal;
+            });
+            if (emptyRing) {
+              openModal(emptyRing.name);
+            } else {
+              // All rings have goals - use next ring
+              const ringIndex = rings.findIndex(r => r.name === ring.name);
+              const nextRing = rings[(ringIndex + 1) % rings.length];
+              openModal(nextRing.name);
+            }
+          }
+          return;
+        }
+      }
+    };
+    
+    function updateViewIndicator() {
+      const viewLabels = { year: 'Year View', month: 'Month View', week: 'Week View' };
+      document.getElementById('viewIndicator').textContent = viewLabels[calendarView];
+      
+      // Show/hide week navigation
+      const weekNav = document.getElementById('weekNav');
+      if (calendarView === 'week') {
+        weekNav.style.display = 'flex';
+        document.getElementById('weekLabel').textContent = getWeekLabel();
+      } else {
+        weekNav.style.display = 'none';
+      }
+      
+      // Refresh rings for new view
+      rings = getRings();
+    }
+    
+    // Init
+    window.onload = function() {
+      resize();
+      window.onresize = resize;
+      loadGoals();
+      renderGoals();
+      updateViewIndicator();
+      // Start animation loop
+      requestAnimationFrame(draw);
+    };
+  </script>
+</body>
+</html>
