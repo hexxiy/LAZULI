@@ -451,9 +451,21 @@
           <label style="font-size: 12px; color: #888;">Color:</label>
           <input type="color" name="color" id="goalColor" value="#f44" style="width: 40px; height: 30px; border: none; cursor: pointer;" />
         </div>
+        <div id="weekTimeInputs" style="margin-top: 12px; display: none;">
+          <div style="display: flex; gap: 8px;">
+            <div style="flex: 1;">
+              <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Start Time</label>
+              <input type="time" name="startTime" value="09:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+            </div>
+            <div style="flex: 1;">
+              <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">End Time</label>
+              <input type="time" name="endTime" value="10:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+            </div>
+          </div>
+        </div>
         <div style="margin-top: 12px;">
-          <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Deadline (optional)</label>
-          <input type="date" name="deadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+          <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;" id="deadlineLabel">Deadline (optional)</label>
+          <input type="date" name="deadline" id="goalDeadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
         </div>
         <div class="modal-buttons">
           <button type="button" class="cancel" onclick="closeModal()">Cancel</button>
@@ -518,28 +530,63 @@
       return weekOfMonth;
     }
     
-    function addGoal(title, ring, deadline = null, color = null) {
+    function addGoal(title, ring, deadline = null, color = null, startTime = null, endTime = null) {
       // Generate default title if empty
       if (!title || !title.trim()) {
-        title = 'GOAL ' + ring.toUpperCase();
+        if (calendarView === 'week') {
+          title = 'EVENT ' + ring.toUpperCase();
+        } else {
+          title = 'GOAL ' + ring.toUpperCase();
+        }
       }
-      const now = new Date();
+      let createdAt = new Date();
+      
+      // For week view, set the date based on the ring (day of week)
+      if (calendarView === 'week') {
+        const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        const dayIndex = dayNames.indexOf(ring);
+        if (dayIndex >= 0) {
+          const weekStart = new Date(currentWeekStart);
+          const targetDate = new Date(weekStart);
+          targetDate.setDate(weekStart.getDate() + dayIndex);
+          
+          // Set start time if provided
+          if (startTime) {
+            const [hours, minutes] = startTime.split(':').map(Number);
+            targetDate.setHours(hours, minutes, 0, 0);
+          } else {
+            targetDate.setHours(9, 0, 0, 0); // Default 9 AM
+          }
+          createdAt = targetDate;
+        }
+      }
+      
+      let deadlineDate = null;
+      if (deadline) {
+        deadlineDate = new Date(deadline);
+        // For week view, set the end time if provided
+        if (calendarView === 'week' && endTime) {
+          const [hours, minutes] = endTime.split(':').map(Number);
+          deadlineDate.setHours(hours, minutes, 0, 0);
+        }
+      }
+      
       const goalColor = color || ringColors[ring] || '#f44';
       const newGoal = {
         id: generateId(),
         title: title.trim(),
         ring,
-        orbitPosition: dateToOrbitPosition(now),
+        orbitPosition: dateToOrbitPosition(createdAt),
         subtasks: [],
         status: 'active',
         brightness: 0.8,
         size: 'normal',
-        deadline: deadline,
+        deadline: deadlineDate ? deadlineDate.toISOString() : null,
         color: goalColor,
-        createdAt: now.toISOString(),
+        createdAt: createdAt.toISOString(),
         completedAt: null,
         notes: '',
-        view: calendarView  // Assign current calendar view to goal
+        view: calendarView
       };
       goals.push(newGoal);
       saveGoals();
@@ -685,6 +732,26 @@
       return startStr + ' - ' + endStr;
     }
     
+    function isGoalInCurrentWeek(goal) {
+      if (!goal.createdAt) return false;
+      const goalDate = new Date(goal.createdAt);
+      const weekStart = new Date(currentWeekStart);
+      const weekEnd = new Date(currentWeekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      weekEnd.setHours(23, 59, 59, 999);
+      return goalDate >= weekStart && goalDate <= weekEnd;
+    }
+    
+    function getGoalsForCurrentView() {
+      return goals.filter(g => {
+        if (g.status !== 'active') return false;
+        if (calendarView === 'week') {
+          return g.view === 'week' && isGoalInCurrentWeek(g);
+        }
+        return (g.view || 'year') === calendarView;
+      });
+    }
+    
     const NUM_RINGS = 7;
     
     function updateZoom(value) {
@@ -726,7 +793,15 @@
       '4': '#4a9',    // green
       '5': '#4af',    // blue
       '6': '#64f',    // indigo
-      outer: '#a4f'   // violet
+      outer: '#a4f',  // violet
+      // Week view day colors
+      SUN: '#f44',    // red
+      MON: '#f84',    // orange
+      TUE: '#dd4',    // yellow
+      WED: '#4a9',    // green
+      THU: '#4af',    // blue
+      FRI: '#64f',    // indigo
+      SAT: '#a4f'     // violet
     };
     
     function screenToScaled(sx, sy) {
@@ -772,7 +847,7 @@
         drawCurrentDate();
         
         // Draw creation dates as stars (behind moons) - only for current view
-        goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+        getGoalsForCurrentView().filter(g => g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
             drawCreationDate(moon);
           } catch (e) {
@@ -781,7 +856,7 @@
         });
         
         // Moons (with error handling) - only for current view
-        goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+        getGoalsForCurrentView().filter(g => g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
           try {
             drawMoon(moon);
           } catch (e) {
@@ -876,10 +951,49 @@
     function drawRing(ring, isInner, isOuter) {
       const ringColor = ringColors[ring.name] || '#d4af37';
       
+      // Check if this is a week view and determine ring styling
+      let isToday = false;
+      let isPast = false;
+      let baseOpacity = 0.25;
+      let lineWidth = 1;
+      
+      if (calendarView === 'week' && ring.dayIndex !== undefined) {
+        const now = new Date();
+        const todayIndex = now.getDay(); // 0 = Sunday
+        
+        // Check if we're viewing the current week
+        const weekStart = new Date(currentWeekStart);
+        const todayWeekStart = getWeekStart(now);
+        const isCurrentWeek = weekStart.getTime() === todayWeekStart.getTime();
+        
+        if (isCurrentWeek) {
+          isToday = ring.dayIndex === todayIndex;
+        }
+        
+        // Past days: if viewing current week, check day index; if past week, all are past
+        const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const ringDate = new Date(weekStart);
+        ringDate.setDate(ringDate.getDate() + ring.dayIndex);
+        
+        if (!isCurrentWeek) {
+          // Past week - all days are in the past
+          isPast = true;
+        } else if (ring.dayIndex < todayIndex) {
+          // Same week but earlier day
+          isPast = true;
+        }
+        
+        if (isToday) {
+          lineWidth = 3; // Thicker ring for today
+        } else if (isPast) {
+          baseOpacity = 0.1; // Past days are more transparent (25% of 0.25 = ~0.06)
+        }
+      }
+      
       ctx.beginPath();
       ctx.arc(centerX, centerY, ring.radius, 0, Math.PI * 2);
-      ctx.strokeStyle = hexToRgba(ringColor, 0.25);
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = hexToRgba(ringColor, baseOpacity);
+      ctx.lineWidth = lineWidth;
       ctx.stroke();
       
       // Tick marks - 24 divisions for week view, 12 for others
@@ -892,8 +1006,8 @@
         ctx.beginPath();
         ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
         ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
-        ctx.strokeStyle = hexToRgba(ringColor, 0.3);
-        ctx.lineWidth = 1;
+        ctx.strokeStyle = hexToRgba(ringColor, isToday ? 0.5 : (isPast ? 0.15 : 0.3));
+        ctx.lineWidth = isToday ? 1.5 : 1;
         ctx.stroke();
       }
     }
@@ -1071,52 +1185,79 @@
       const ring = rings.find(r => r.name === moon.ring);
       if (!ring) return;
       
-      const color = moon.color || ringColors[moon.ring] || '#d4af37';
+      const color = moon.color || '#d4af37';
       
-      // Get start and end times (in hours)
-      const startHour = parseFloat(moon.createdAt) || 0;
-      const endHour = parseFloat(moon.deadline) || startHour + 1;
+      // Check if this event is on a past day
+      let isPastDay = false;
+      if (calendarView === 'week' && ring.dayIndex !== undefined) {
+        const now = new Date();
+        const todayIndex = now.getDay();
+        const weekStart = new Date(currentWeekStart);
+        const todayWeekStart = getWeekStart(now);
+        const isCurrentWeek = weekStart.getTime() === todayWeekStart.getTime();
+        
+        if (isCurrentWeek && ring.dayIndex < todayIndex) {
+          isPastDay = true;
+        } else if (!isCurrentWeek) {
+          isPastDay = true;
+        }
+      }
       
-      // Convert to angles
+      const baseAlpha = isPastDay ? 0.25 : 0.8;
+      
+      // Get start and end times (in hours) from dates
+      let startHour = 9; // Default to 9 AM
+      let endHour = 10;   // Default to 10 AM (1 hour duration)
+      
+      if (moon.createdAt) {
+        const startDate = new Date(moon.createdAt);
+        startHour = startDate.getHours() + startDate.getMinutes() / 60;
+      }
+      
+      if (moon.deadline) {
+        const endDate = new Date(moon.deadline);
+        endHour = endDate.getHours() + endDate.getMinutes() / 60;
+      } else {
+        endHour = startHour + 1; // Default 1 hour duration
+      }
+      
+      // Convert to angles (0 = 12 midnight at top, going clockwise)
       const startAngle = (startHour / 24) * Math.PI * 2 - Math.PI / 2;
       const endAngle = (endHour / 24) * Math.PI * 2 - Math.PI / 2;
       
-      // Calculate positions on ring
-      const x1 = centerX + Math.cos(startAngle) * ring.radius;
-      const y1 = centerY + Math.sin(startAngle) * ring.radius;
-      const x2 = centerX + Math.cos(endAngle) * ring.radius;
-      const y2 = centerY + Math.sin(endAngle) * ring.radius;
-      
-      // Draw thick line segment
+      // Draw arc segment on the ring
       ctx.save();
       ctx.strokeStyle = color;
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 12;
       ctx.lineCap = 'round';
-      ctx.globalAlpha = 0.7;
+      ctx.globalAlpha = baseAlpha;
+      
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      ctx.arc(centerX, centerY, ring.radius, startAngle, endAngle);
       ctx.stroke();
       
-      // Draw endpoints
+      // Draw endpoints (handles)
+      ctx.globalAlpha = isPastDay ? 0.25 : 1;
       ctx.beginPath();
-      ctx.arc(x1, y1, 5, 0, Math.PI * 2);
-      ctx.arc(x2, y2, 5, 0, Math.PI * 2);
+      ctx.arc(centerX + Math.cos(startAngle) * ring.radius, centerY + Math.sin(startAngle) * ring.radius, 5, 0, Math.PI * 2);
+      ctx.arc(centerX + Math.cos(endAngle) * ring.radius, centerY + Math.sin(endAngle) * ring.radius, 5, 0, Math.PI * 2);
       ctx.fillStyle = color;
       ctx.fill();
       
-      // Draw label
-      ctx.globalAlpha = 1;
-      ctx.font = '9px Segoe UI, sans-serif';
-      ctx.fillStyle = '#fff';
-      ctx.textAlign = 'center';
-      const midAngle = (startAngle + endAngle) / 2;
-      const labelR = ring.radius + 15;
-      const lx = centerX + Math.cos(midAngle) * labelR;
-      const ly = centerY + Math.sin(midAngle) * labelR;
-      const startStr = Math.floor(startHour).toString().padStart(2, '0');
-      const endStr = Math.floor(endHour).toString().padStart(2, '0');
-      ctx.fillText(startStr + ':00-' + endStr + ':00', lx, ly);
+      // Draw label in the middle of the block
+      if (!isPastDay) {
+        ctx.globalAlpha = 1;
+        ctx.font = '10px Segoe UI, sans-serif';
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        const midAngle = (startAngle + endAngle) / 2;
+        const labelR = ring.radius + 20;
+        const lx = centerX + Math.cos(midAngle) * labelR;
+        const ly = centerY + Math.sin(midAngle) * labelR;
+        const startStr = Math.floor(startHour).toString().padStart(2, '0');
+        const endStr = Math.floor(endHour).toString().padStart(2, '0');
+        ctx.fillText(startStr + ':' + (Math.floor(startHour * 60) % 60).toString().padStart(2, '0') + ' - ' + endStr + ':' + (Math.floor(endHour * 60) % 60).toString().padStart(2, '0'), lx, ly);
+      }
       
       ctx.restore();
     }
@@ -1260,7 +1401,13 @@
     
     function drawCalendarLabels() {
       const now = new Date();
-      const outerRing = rings.find(r => r.name === 'outer');
+      // In week view use the last ring (SAT), otherwise use 'outer'
+      let outerRing;
+      if (calendarView === 'week') {
+        outerRing = rings[rings.length - 1]; // SAT is the outermost
+      } else {
+        outerRing = rings.find(r => r.name === 'outer');
+      }
       if (!outerRing) return;
       
       const labelRadius = outerRing.radius + 25;
@@ -1469,6 +1616,12 @@
     // UI
     // ============================================
     function getRingLabel(ringName) {
+      const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      if (dayNames.includes(ringName)) {
+        const dayIndex = dayNames.indexOf(ringName);
+        const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        return days[dayIndex];
+      }
       const labels = { inner: 'This Week', middle: 'This Month', outer: 'Long Horizon' };
       return labels[ringName] || ringName;
     }
@@ -1477,10 +1630,14 @@
       const list = document.getElementById('goalsList');
       
       // Filter goals by calendar view - only show goals matching current view
-      const viewFilter = calendarView;
-      const activeGoals = goals.filter(g => g.status === 'active' && (g.view || 'year') === viewFilter);
-      const completedGoals = goals.filter(g => g.status === 'completed' && (g.view || 'year') === viewFilter)
-        .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
+      const activeGoals = getGoalsForCurrentView();
+      const completedGoals = goals.filter(g => {
+        if (g.status !== 'completed') return false;
+        if (calendarView === 'week') {
+          return g.view === 'week' && isGoalInCurrentWeek(g);
+        }
+        return (g.view || 'year') === calendarView;
+      }).sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
       
       // Update header to show current view
       const viewLabels = { year: 'Year', month: 'Month', week: 'Day' };
@@ -1579,7 +1736,17 @@
     
     function openModal(ring) {
       selectedRing = ring;
-      document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
+      
+      // Update modal text based on view
+      if (calendarView === 'week') {
+        document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' (day)';
+        document.getElementById('weekTimeInputs').style.display = 'block';
+        document.getElementById('deadlineLabel').textContent = 'End Time';
+      } else {
+        document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
+        document.getElementById('weekTimeInputs').style.display = 'none';
+        document.getElementById('deadlineLabel').textContent = 'Deadline (optional)';
+      }
       
       // Set default color based on ring
       const ringKey = String(ring);
@@ -1590,7 +1757,7 @@
       }
       
       // Set default deadline based on calendar view
-      const deadlineInput = document.querySelector('input[name="deadline"]');
+      const deadlineInput = document.getElementById('goalDeadline');
       if (deadlineInput) {
         const now = new Date();
         if (calendarView === 'month') {
@@ -1598,10 +1765,13 @@
           const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
           deadlineInput.value = endOfMonth.toISOString().split('T')[0];
         } else if (calendarView === 'week') {
-          // Default to end of current week
-          const endOfWeek = new Date(now);
-          endOfWeek.setDate(now.getDate() + (7 - now.getDay()));
-          deadlineInput.value = endOfWeek.toISOString().split('T')[0];
+          // Default to end of current week day (for non-week view, or use current week)
+          const dayIndex = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].indexOf(ring);
+          if (dayIndex >= 0) {
+            const weekStart = new Date(currentWeekStart);
+            weekStart.setDate(weekStart.getDate() + dayIndex);
+            deadlineInput.value = weekStart.toISOString().split('T')[0];
+          }
         } else {
           // Year view - no default deadline
           deadlineInput.value = '';
@@ -1622,7 +1792,9 @@
       const title = form.title.value.trim();
       const deadline = form.deadline.value || null;
       const color = form.color.value || ringColors[selectedRing] || '#f44';
-      addGoal(title, selectedRing, deadline, color);
+      const startTime = form.startTime ? form.startTime.value : null;
+      const endTime = form.endTime ? form.endTime.value : null;
+      addGoal(title, selectedRing, deadline, color, startTime, endTime);
       closeModal();
       form.title.value = '';
       form.deadline.value = '';
@@ -1695,7 +1867,7 @@
       // Check for deadline hover first - only for current view
       const currentRings = rings;
       let overDeadline = null;
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
+      for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1718,7 +1890,7 @@
       
       // Check for creation date star hover - only for current view
       let overCreation = null;
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
+      for (const goal of getGoalsForCurrentView().filter(g => g.createdAt)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1746,7 +1918,7 @@
       const currentOrbitHover = dateToOrbitPosition(nowHover);
       
       let found = null;
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
+      for (const goal of getGoalsForCurrentView()) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1897,7 +2069,7 @@
       const currentRings = rings;
       
       // Check for deadline drag - only for current view
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.deadline)) {
+      for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1918,7 +2090,7 @@
       const now = new Date();
       const currentOrbit = dateToOrbitPosition(now);
       
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView)) {
+      for (const goal of getGoalsForCurrentView()) {
         const ring = currentRings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
@@ -1968,7 +2140,7 @@
       }
       
       // Check if clicked on creation date star - only for current view
-      for (const goal of goals.filter(g => g.status === 'active' && (g.view || 'year') === calendarView && g.createdAt)) {
+      for (const goal of getGoalsForCurrentView().filter(g => g.createdAt)) {
         const ring = rings.find(r => r.name === goal.ring);
         if (!ring) continue;
         
