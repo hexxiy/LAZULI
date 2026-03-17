@@ -67,6 +67,33 @@
       margin-top: 8px;
     }
     
+    .week-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    
+    .week-nav button {
+      background: none;
+      border: 1px solid #333;
+      color: #888;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .week-nav button:hover {
+      border-color: #d4af37;
+      color: #d4af37;
+    }
+    
+    .week-nav span {
+      font-size: 11px;
+      color: #666;
+    }
+    
     .tabs {
       display: flex;
       border-bottom: 1px solid #222;
@@ -388,6 +415,11 @@
       <div class="sidebar-header">
         <h1 class="logo">Saturn</h1>
         <div class="view-indicator" id="viewIndicator">Year View</div>
+        <div class="week-nav" id="weekNav" style="display: none;">
+          <button onclick="prevWeek()">&#9664;</button>
+          <span id="weekLabel"></span>
+          <button onclick="nextWeek()">&#9654;</button>
+        </div>
       </div>
       
       <div class="tabs">
@@ -481,9 +513,9 @@
     function dateToOrbitPosition(date) {
       const d = new Date(date);
       const month = d.getMonth();
-      const day = d.getDate();
-      const dayOfMonth = (month * 30 + day) / 365;
-      return dayOfMonth;
+      const week = d.getDate();
+      const weekOfMonth = (month * 30 + week) / 365;
+      return weekOfMonth;
     }
     
     function addGoal(title, ring, deadline = null, color = null) {
@@ -561,12 +593,12 @@
           goal.title = newTitle;
           if (newStart) {
             const startDate = new Date(newStart);
-            const today = new Date();
-            today.setHours(23, 59, 59, 999);
-            // Clamp to today if in future
-            if (startDate > today) {
-              goal.createdAt = today.toISOString();
-              goal.orbitPosition = dateToOrbitPosition(today);
+            const toweek = new Date();
+            toweek.setHours(23, 59, 59, 999);
+            // Clamp to toweek if in future
+            if (startDate > toweek) {
+              goal.createdAt = toweek.toISOString();
+              goal.orbitPosition = dateToOrbitPosition(toweek);
             } else {
               goal.createdAt = newStart + 'T00:00:00.000Z';
               goal.orbitPosition = dateToOrbitPosition(newStart);
@@ -618,8 +650,40 @@
     let saturnRadius = 120;
     let ringSpacing = 70;
     let scale = 0.8;
-    let calendarView = 'year'; // 'year', 'month', 'day'
+    let calendarView = 'year'; // 'year', 'month', 'week'
     let isHoveringCenter = false;
+    
+    // Week navigation - starts from current week's Sunday
+    function getWeekStart(date) {
+      const d = new Date(date);
+      const day = d.getDay();
+      d.setDate(d.getDate() - day);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    let currentWeekStart = getWeekStart(new Date());
+    
+    function prevWeek() {
+      currentWeekStart.setDate(currentWeekStart.getDate() - 7);
+      currentWeekStart = new Date(currentWeekStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
+    function nextWeek() {
+      currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+      currentWeekStart = new Date(currentWeekStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
+    function getWeekLabel() {
+      const endDate = new Date(currentWeekStart);
+      endDate.setDate(endDate.getDate() + 6);
+      const startStr = currentWeekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endStr = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      return startStr + ' - ' + endStr;
+    }
     
     const NUM_RINGS = 7;
     
@@ -630,14 +694,27 @@
     }
     
     function getRings() {
-      const ringNames = ['inner', '2', '3', '4', '5', '6', 'outer'];
       const scaledSaturn = saturnRadius * scale;
       const scaledSpacing = ringSpacing * scale;
-      return ringNames.map((name, i) => ({
-        name,
-        label: name.charAt(0).toUpperCase() + name.slice(1),
-        radius: scaledSaturn + scaledSpacing * (i + 0.5)
-      }));
+      
+      if (calendarView === 'week') {
+        // Week view: 7 rings for days of week, Sun (inner) to Sat (outer)
+        const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+        return dayNames.map((name, i) => ({
+          name: name,
+          label: name,
+          dayIndex: i,
+          radius: scaledSaturn + scaledSpacing * (i + 0.5)
+        }));
+      } else {
+        // Year/month view: original ring system
+        const ringNames = ['inner', '2', '3', '4', '5', '6', 'outer'];
+        return ringNames.map((name, i) => ({
+          name,
+          label: name.charAt(0).toUpperCase() + name.slice(1),
+          radius: scaledSaturn + scaledSpacing * (i + 0.5)
+        }));
+      }
     }
     
     let rings = getRings();
@@ -805,8 +882,8 @@
       ctx.lineWidth = 1;
       ctx.stroke();
       
-      // Tick marks - 24 divisions for day view, 12 for others
-      const tickCount = calendarView === 'day' ? 24 : 12;
+      // Tick marks - 24 divisions for week view, 12 for others
+      const tickCount = calendarView === 'week' ? 24 : 12;
       for (let i = 0; i < tickCount; i++) {
         const angle = (i / tickCount) * Math.PI * 2 - Math.PI / 2;
         const innerR = ring.radius - 6;
@@ -846,17 +923,17 @@
       
       // Calculate angle based on calendar view
       let angle;
-      if (calendarView === 'day') {
-        // Hourly position for day view - 24 hours around the circle
+      if (calendarView === 'week') {
+        // Hourly position for week view - 24 hours around the circle
         const hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
         const hourPos = hours / 24;
         angle = hourPos * Math.PI * 2 - Math.PI / 2;
       } else if (calendarView === 'month') {
-        // Monthly position - points to current day in the month
-        const dayOfMonth = now.getDate();
-        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-        const dayPos = (dayOfMonth - 1) / daysInMonth;
-        angle = dayPos * Math.PI * 2 - Math.PI / 2;
+        // Monthly position - points to current week in the month
+        const weekOfMonth = now.getDate();
+        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const weekPos = (weekOfMonth - 1) / weeksInMonth;
+        angle = weekPos * Math.PI * 2 - Math.PI / 2;
       } else {
         // Daily position for year view
         const currentOrbit = dateToOrbitPosition(now);
@@ -904,7 +981,7 @@
       // Calculate view opacity based on calendar view
       let viewOpacity = 1;
       if (calendarView === 'month') viewOpacity = 0.25;
-      else if (calendarView === 'day') viewOpacity = 0.1;
+      else if (calendarView === 'week') viewOpacity = 0.1;
       
       const color = moon.color || ringColors[moon.ring] || '#d4af37';
       
@@ -1045,8 +1122,8 @@
     }
     
     function drawMoon(moon) {
-      // For day view, draw as time block instead of moon
-      if (calendarView === 'day' && moon.view === 'day') {
+      // For week view, draw as time block instead of moon
+      if (calendarView === 'week' && moon.view === 'week') {
         drawTimeBlock(moon);
         return;
       }
@@ -1062,7 +1139,7 @@
       // Calculate view opacity based on calendar view
       let viewOpacity = 1;
       if (calendarView === 'month') viewOpacity = 0.25;
-      else if (calendarView === 'day') viewOpacity = 0.1;
+      else if (calendarView === 'week') viewOpacity = 0.1;
       
       const color = moon.color || ringColors[moon.ring] || '#d4af37';
       
@@ -1215,18 +1292,18 @@
           ctx.fillText(months[i], x, y);
         }
       } else if (calendarView === 'month') {
-        // Draw day numbers around the outer ring
-        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        // Draw week numbers around the outer ring
+        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
         const gold = '#d4af37';
         const faint = 'rgba(212, 175, 55, 0.4)';
         ctx.fillStyle = gold;
         
-        for (let i = 0; i < daysInMonth; i += 5) { // Every 5 days to avoid clutter
-          const angle = (i / daysInMonth) * Math.PI * 2 - Math.PI / 2;
+        for (let i = 0; i < weeksInMonth; i += 5) { // Every 5 weeks to avoid clutter
+          const angle = (i / weeksInMonth) * Math.PI * 2 - Math.PI / 2;
           const x = centerX + Math.cos(angle) * labelRadius;
           const y = centerY + Math.sin(angle) * labelRadius;
           
-          // Highlight current day
+          // Highlight current week
           if (i + 1 === now.getDate()) {
             ctx.fillStyle = gold;
             ctx.font = 'bold 9pt Segoe UI, sans-serif';
@@ -1237,7 +1314,7 @@
           
           ctx.fillText((i + 1).toString(), x, y);
         }
-      } else if (calendarView === 'day') {
+      } else if (calendarView === 'week') {
         // Draw hour markers around the outer ring
         const gold = '#d4af37';
         const faint = 'rgba(212, 175, 55, 0.4)';
@@ -1323,7 +1400,7 @@
       ctx.restore();
       
       // Date and time text - show based on calendar view
-      const dayStr = now.getDate().toString().padStart(2, '0');
+      const weekStr = now.getDate().toString().padStart(2, '0');
       const monthStr = (now.getMonth() + 1).toString().padStart(2, '0');
       const yearStr = now.getFullYear().toString();
       const monthName = now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
@@ -1338,14 +1415,14 @@
       if (calendarView === 'year') {
         // Year view: DD/MM stacked above YYYY - highlight YYYY
         ctx.fillStyle = gray;
-        ctx.fillText(dayStr + '/' + monthStr, centerX, centerY - 8);
+        ctx.fillText(weekStr + '/' + monthStr, centerX, centerY - 8);
         ctx.font = 'bold 10pt Segoe UI, sans-serif';
         ctx.fillStyle = gold;
         ctx.fillText(yearStr, centerX, centerY + 8);
       } else if (calendarView === 'month') {
         // Month view: DD above MM/YYYY - highlight MM/YYYY
         ctx.fillStyle = gray;
-        ctx.fillText(dayStr, centerX, centerY - 8);
+        ctx.fillText(weekStr, centerX, centerY - 8);
         ctx.font = 'bold 10pt Segoe UI, sans-serif';
         ctx.fillStyle = gold;
         ctx.fillText(monthName + ' ' + yearStr, centerX, centerY + 8);
@@ -1356,7 +1433,7 @@
         ctx.fillText(timeStr, centerX, centerY - 8);
         ctx.font = 'bold 10pt Segoe UI, sans-serif';
         ctx.fillStyle = gold;
-        ctx.fillText(dayStr + '/' + monthStr + '/' + yearStr, centerX, centerY + 8);
+        ctx.fillText(weekStr + '/' + monthStr + '/' + yearStr, centerX, centerY + 8);
       }
     }
     
@@ -1406,7 +1483,7 @@
         .sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
       
       // Update header to show current view
-      const viewLabels = { year: 'Year', month: 'Month', day: 'Day' };
+      const viewLabels = { year: 'Year', month: 'Month', week: 'Day' };
       document.getElementById('activeCount').textContent = activeGoals.length;
       document.getElementById('completedCount').textContent = completedGoals.length;
       
@@ -1520,7 +1597,7 @@
           // Default to end of current month
           const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
           deadlineInput.value = endOfMonth.toISOString().split('T')[0];
-        } else if (calendarView === 'day') {
+        } else if (calendarView === 'week') {
           // Default to end of current week
           const endOfWeek = new Date(now);
           endOfWeek.setDate(now.getDate() + (7 - now.getDay()));
@@ -1586,10 +1663,10 @@
         const newOrbitPos = ((angle + Math.PI / 2) / (Math.PI * 2) + 1) % 1;
         
         // Convert orbit position to date for this year
-        const dayOfYear = Math.floor(newOrbitPos * 365);
+        const weekOfYear = Math.floor(newOrbitPos * 365);
         const deadline = new Date();
         deadline.setMonth(0);
-        deadline.setDate(dayOfYear + 1);
+        deadline.setDate(weekOfYear + 1);
         
         const goal = goals.find(g => g.id === dragDeadline.id);
         if (goal) {
@@ -1658,7 +1735,7 @@
       
       if (overCreation) {
         const created = new Date(overCreation.createdAt);
-        const dateStr = created.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        const dateStr = created.toLocaleDateString('en-US', { month: 'short', week: 'numeric', year: 'numeric' });
         tooltip = { show: true, x: mx, y: my, title: 'Created: ' + dateStr, color: overCreation.color || ringColors[overCreation.ring] };
         canvas.style.cursor = 'default';
         return;
@@ -1777,10 +1854,10 @@
             } else {
               // Update creation date based on new position
               draggedGoal.orbitPosition = newOrbitPos;
-              const dayOfYear = Math.floor(newOrbitPos * 365);
+              const weekOfYear = Math.floor(newOrbitPos * 365);
               const newDate = new Date();
               newDate.setMonth(0);
-              newDate.setDate(dayOfYear + 1);
+              newDate.setDate(weekOfYear + 1);
               draggedGoal.createdAt = newDate.toISOString();
             }
             
@@ -1880,17 +1957,29 @@
       const planetRadius = innerRing ? innerRing.radius * 0.4 : saturnRadius * scale * 0.5;
       const distToCenter = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
       if (distToCenter < planetRadius) {
-        // Cycle: year -> month -> day -> year
+        // Cycle: year -> month -> week -> year
         if (calendarView === 'year') calendarView = 'month';
-        else if (calendarView === 'month') calendarView = 'day';
-        else calendarView = 'year';
+        else if (calendarView === 'month') calendarView = 'week';
+        else       calendarView = 'year';
         
-        // Update view indicator in sidebar
-        const viewLabels = { year: 'Year View', month: 'Month View', day: 'Day View' };
-        document.getElementById('viewIndicator').textContent = viewLabels[calendarView];
-        
+        updateViewIndicator();
         renderGoals();
         return;
+      }
+        const viewLabels = { year: 'Year View', month: 'Month View', week: 'Week View' };
+        document.getElementById('viewIndicator').textContent = viewLabels[calendarView];
+        
+        // Show/hide week navigation
+        const weekNav = document.getElementById('weekNav');
+        if (calendarView === 'week') {
+          weekNav.style.display = 'flex';
+          document.getElementById('weekLabel').textContent = getWeekLabel();
+        } else {
+          weekNav.style.display = 'none';
+        }
+        
+        // Refresh rings for new view
+        rings = getRings();
       }
       
       // Check if clicked on creation date star - only for current view
@@ -1943,12 +2032,30 @@
       }
     };
     
+    function updateViewIndicator() {
+      const viewLabels = { year: 'Year View', month: 'Month View', week: 'Week View' };
+      document.getElementById('viewIndicator').textContent = viewLabels[calendarView];
+      
+      // Show/hide week navigation
+      const weekNav = document.getElementById('weekNav');
+      if (calendarView === 'week') {
+        weekNav.style.display = 'flex';
+        document.getElementById('weekLabel').textContent = getWeekLabel();
+      } else {
+        weekNav.style.display = 'none';
+      }
+      
+      // Refresh rings for new view
+      rings = getRings();
+    }
+    
     // Init
     window.onload = function() {
       resize();
       window.onresize = resize;
       loadGoals();
       renderGoals();
+      updateViewIndicator();
       // Start animation loop
       requestAnimationFrame(draw);
     };
