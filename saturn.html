@@ -455,11 +455,11 @@
           <div style="display: flex; gap: 8px;">
             <div style="flex: 1;">
               <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">Start Time</label>
-              <input type="time" name="startTime" value="09:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+              <input type="time" name="startTime" id="goalStartTime" value="09:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
             </div>
             <div style="flex: 1;">
               <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;">End Time</label>
-              <input type="time" name="endTime" value="10:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
+              <input type="time" name="endTime" id="goalEndTime" value="10:00" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
             </div>
           </div>
         </div>
@@ -1017,9 +1017,15 @@
     let dragGoal = null;
     let dragPos = null;
     let dragDeadline = null;
+    let dragStartTime = null;
+    let dragEndTime = null;
     let isDragging = false;
     let hadDragged = false;
     let dragStartPos = null;
+    
+    // Color cycling for new goals (ROYGBIV + pastel R)
+    const cycleColors = ['#ff4444', '#ff8844', '#dddd44', '#44aa44', '#4488ff', '#6644ff', '#ff88ff', '#ffaaaa'];
+    let lastColorIndex = -1;
     
     function hexToRgba(hex, alpha) {
       // Handle short hex like #fa4
@@ -1250,7 +1256,16 @@
         ctx.font = '10px Segoe UI, sans-serif';
         ctx.fillStyle = '#fff';
         ctx.textAlign = 'center';
-        const midAngle = (startAngle + endAngle) / 2;
+        
+        // Calculate angular midpoint accounting for wrap-around
+        let midAngle = startAngle + (endAngle - startAngle) / 2;
+        // Handle wrap-around: if midpoint jumps from ~6.28 to ~0, adjust
+        if (endAngle < startAngle) {
+          midAngle = startAngle + ((2 * Math.PI + endAngle - startAngle) / 2);
+          // Normalize to 0-2PI
+          midAngle = midAngle % (2 * Math.PI);
+        }
+        
         const labelR = ring.radius + 20;
         const lx = centerX + Math.cos(midAngle) * labelR;
         const ly = centerY + Math.sin(midAngle) * labelR;
@@ -1734,7 +1749,7 @@
       renderGoals();
     }
     
-    function openModal(ring) {
+    function openModal(ring, startTime = null, endTime = null) {
       selectedRing = ring;
       
       // Update modal text based on view
@@ -1742,15 +1757,59 @@
         document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' (day)';
         document.getElementById('weekTimeInputs').style.display = 'block';
         document.getElementById('deadlineLabel').textContent = 'End Time';
+        
+        // Check for overlapping events and adjust end time if needed
+        if (startTime && endTime) {
+          const [startH, startM] = startTime.split(':').map(Number);
+          const [endH, endM] = endTime.split(':').map(Number);
+          let proposedStart = startH + startM / 60;
+          let proposedEnd = endH + endM / 60;
+          
+          // Check all events on this ring in current week for overlap
+          const weekGoals = goals.filter(g => 
+            g.status === 'active' && 
+            g.ring === ring && 
+            g.view === 'week' &&
+            isGoalInCurrentWeek(g)
+          );
+          
+          for (const g of weekGoals) {
+            if (!g.createdAt || !g.deadline) continue;
+            const gStart = new Date(g.createdAt).getHours() + new Date(g.createdAt).getMinutes() / 60;
+            const gEnd = new Date(g.deadline).getHours() + new Date(g.deadline).getMinutes() / 60;
+            
+            // Check if there's an overlap
+            if (proposedStart < gEnd && proposedEnd > gStart) {
+              // Overlap found - push end time to after the existing event
+              proposedEnd = gEnd + 0.5; // Add 30 min buffer
+              if (proposedEnd >= 24) proposedEnd = 23.59;
+            }
+          }
+          
+          // Convert back to time string
+          const adjustedEndH = Math.floor(proposedEnd);
+          const adjustedEndM = Math.floor((proposedEnd % 1) * 60);
+          endTime = String(adjustedEndH).padStart(2, '0') + ':' + String(adjustedEndM).padStart(2, '0');
+        }
+        
+        // Set time inputs from click position if provided
+        const startTimeInput = document.getElementById('goalStartTime');
+        const endTimeInput = document.getElementById('goalEndTime');
+        if (startTimeInput && startTime) {
+          startTimeInput.value = startTime;
+        }
+        if (endTimeInput && endTime) {
+          endTimeInput.value = endTime;
+        }
       } else {
         document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
         document.getElementById('weekTimeInputs').style.display = 'none';
         document.getElementById('deadlineLabel').textContent = 'Deadline (optional)';
       }
       
-      // Set default color based on ring
-      const ringKey = String(ring);
-      const defaultColor = ringColors[ringKey] || '#f44';
+      // Set default color based on cycling
+      lastColorIndex = (lastColorIndex + 1) % cycleColors.length;
+      const defaultColor = cycleColors[lastColorIndex];
       const colorInput = document.getElementById('goalColor');
       if (colorInput) {
         colorInput.value = defaultColor;
@@ -1849,6 +1908,109 @@
         return;
       }
       
+      // Handle start time handle dragging in week view
+      if (dragStartTime) {
+        hadDragged = true;
+        const angle = Math.atan2(my - centerY, mx - centerX);
+        let newHour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+        
+        const goal = goals.find(g => g.id === dragStartTime.id);
+        if (goal && goal.createdAt && goal.deadline) {
+          // Get this goal's end time
+          const endHour = new Date(goal.deadline).getHours() + new Date(goal.deadline).getMinutes() / 60;
+          
+          // Check collision with own end handle (minimum 15 min duration)
+          if (newHour >= endHour - 0.25) {
+            newHour = endHour - 0.25;
+          }
+          
+          // Check collision with other events on same ring
+          const ring = rings.find(r => r.name === goal.ring);
+          if (ring) {
+            const otherGoals = goals.filter(g => 
+              g.status === 'active' && 
+              g.ring === goal.ring && 
+              g.view === 'week' &&
+              g.id !== goal.id &&
+              isGoalInCurrentWeek(g)
+            );
+            
+            for (const other of otherGoals) {
+              if (!other.createdAt || !other.deadline) continue;
+              const otherStart = new Date(other.createdAt).getHours() + new Date(other.createdAt).getMinutes() / 60;
+              const otherEnd = new Date(other.deadline).getHours() + new Date(other.deadline).getMinutes() / 60;
+              
+              // Stop at other event's start (with buffer)
+              if (newHour > otherStart - 0.25) {
+                newHour = otherStart - 0.25;
+              }
+            }
+          }
+          
+          // Apply minimum bound
+          if (newHour < 0) newHour = 0;
+          
+          const createdDate = new Date(goal.createdAt);
+          createdDate.setHours(Math.floor(newHour), Math.floor((newHour % 1) * 60), 0, 0);
+          goal.createdAt = createdDate.toISOString();
+          goal.orbitPosition = dateToOrbitPosition(createdDate);
+          saveGoals();
+          renderGoals();
+        }
+        return;
+      }
+      
+      // Handle end time handle dragging in week view
+      if (dragEndTime) {
+        hadDragged = true;
+        const angle = Math.atan2(my - centerY, mx - centerX);
+        let newHour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+        
+        const goal = goals.find(g => g.id === dragEndTime.id);
+        if (goal && goal.createdAt && goal.deadline) {
+          // Get this goal's start time
+          const startHour = new Date(goal.createdAt).getHours() + new Date(goal.createdAt).getMinutes() / 60;
+          
+          // Check collision with own start handle (minimum 15 min duration)
+          if (newHour <= startHour + 0.25) {
+            newHour = startHour + 0.25;
+          }
+          
+          // Check collision with other events on same ring
+          const ring = rings.find(r => r.name === goal.ring);
+          if (ring) {
+            const otherGoals = goals.filter(g => 
+              g.status === 'active' && 
+              g.ring === goal.ring && 
+              g.view === 'week' &&
+              g.id !== goal.id &&
+              isGoalInCurrentWeek(g)
+            );
+            
+            for (const other of otherGoals) {
+              if (!other.createdAt || !other.deadline) continue;
+              const otherStart = new Date(other.createdAt).getHours() + new Date(other.createdAt).getMinutes() / 60;
+              const otherEnd = new Date(other.deadline).getHours() + new Date(other.deadline).getMinutes() / 60;
+              
+              // Stop at other event's end (with buffer)
+              if (newHour < otherEnd + 0.25) {
+                newHour = otherEnd + 0.25;
+              }
+            }
+          }
+          
+          // Apply maximum bound
+          if (newHour >= 24) newHour = 23.99;
+          
+          const deadlineDate = new Date(goal.deadline);
+          deadlineDate.setHours(Math.floor(newHour), Math.floor((newHour % 1) * 60), 0, 0);
+          goal.deadline = deadlineDate.toISOString();
+          saveGoals();
+          renderGoals();
+        }
+        return;
+      }
+      
       // Handle moon dragging
       if (dragGoal) {
         // Check if moved significantly
@@ -1886,6 +2048,52 @@
         tooltip = { show: true, x: mx, y: my, title: 'Drag to change deadline', color: overDeadline.color || ringColors[overDeadline.ring] };
         canvas.style.cursor = 'ew-resize';
         return;
+      }
+      
+      // Check for start/end handle hover in week view
+      if (calendarView === 'week') {
+        for (const goal of getGoalsForCurrentView().filter(g => g.view === 'week')) {
+          const ring = currentRings.find(r => r.name === goal.ring);
+          if (!ring || ring.dayIndex === undefined) continue;
+          
+          // Calculate start time angle
+          let startHour = 9;
+          if (goal.createdAt) {
+            const startDate = new Date(goal.createdAt);
+            startHour = startDate.getHours() + startDate.getMinutes() / 60;
+          }
+          const startAngle = (startHour / 24) * Math.PI * 2 - Math.PI / 2;
+          const startHandleX = centerX + Math.cos(startAngle) * ring.radius;
+          const startHandleY = centerY + Math.sin(startAngle) * ring.radius;
+          
+          // Calculate end time angle
+          let endHour = 10;
+          if (goal.deadline) {
+            const endDate = new Date(goal.deadline);
+            endHour = endDate.getHours() + endDate.getMinutes() / 60;
+          } else {
+            endHour = startHour + 1;
+          }
+          const endAngle = (endHour / 24) * Math.PI * 2 - Math.PI / 2;
+          const endHandleX = centerX + Math.cos(endAngle) * ring.radius;
+          const endHandleY = centerY + Math.sin(endAngle) * ring.radius;
+          
+          // Check start handle hover
+          const startDist = Math.sqrt((mx - startHandleX) ** 2 + (my - startHandleY) ** 2);
+          if (startDist < 15) {
+            tooltip = { show: true, x: mx, y: my, title: 'Drag to adjust start time', color: goal.color || ringColors[goal.ring] };
+            canvas.style.cursor = 'ew-resize';
+            return;
+          }
+          
+          // Check end handle hover
+          const endDist = Math.sqrt((mx - endHandleX) ** 2 + (my - endHandleY) ** 2);
+          if (endDist < 15) {
+            tooltip = { show: true, x: mx, y: my, title: 'Drag to adjust end time', color: goal.color || ringColors[goal.ring] };
+            canvas.style.cursor = 'ew-resize';
+            return;
+          }
+        }
       }
       
       // Check for creation date star hover - only for current view
@@ -1958,6 +2166,14 @@
       
       if (dragDeadline) {
         dragDeadline = null;
+      }
+      
+      if (dragStartTime) {
+        dragStartTime = null;
+      }
+      
+      if (dragEndTime) {
+        dragEndTime = null;
       }
       
       if (dragGoal) {
@@ -2050,6 +2266,8 @@
       dragGoal = null;
       dragPos = null;
       dragDeadline = null;
+      dragStartTime = null;
+      dragEndTime = null;
       isDragging = false;
       dragStartPos = null;
       hadDragged = false;
@@ -2083,6 +2301,54 @@
           isDragging = true;
           canvas.style.cursor = 'ew-resize';
           return;
+        }
+      }
+      
+      // Check for start/end handle drag in week view
+      if (calendarView === 'week') {
+        for (const goal of getGoalsForCurrentView().filter(g => g.view === 'week')) {
+          const ring = currentRings.find(r => r.name === goal.ring);
+          if (!ring || ring.dayIndex === undefined) continue;
+          
+          // Calculate start time angle
+          let startHour = 9;
+          if (goal.createdAt) {
+            const startDate = new Date(goal.createdAt);
+            startHour = startDate.getHours() + startDate.getMinutes() / 60;
+          }
+          const startAngle = (startHour / 24) * Math.PI * 2 - Math.PI / 2;
+          const startHandleX = centerX + Math.cos(startAngle) * ring.radius;
+          const startHandleY = centerY + Math.sin(startAngle) * ring.radius;
+          
+          // Calculate end time angle
+          let endHour = 10;
+          if (goal.deadline) {
+            const endDate = new Date(goal.deadline);
+            endHour = endDate.getHours() + endDate.getMinutes() / 60;
+          } else {
+            endHour = startHour + 1;
+          }
+          const endAngle = (endHour / 24) * Math.PI * 2 - Math.PI / 2;
+          const endHandleX = centerX + Math.cos(endAngle) * ring.radius;
+          const endHandleY = centerY + Math.sin(endAngle) * ring.radius;
+          
+          // Check start handle click
+          const startDist = Math.sqrt((mx - startHandleX) ** 2 + (my - startHandleY) ** 2);
+          if (startDist < 15) {
+            dragStartTime = goal;
+            isDragging = true;
+            canvas.style.cursor = 'ew-resize';
+            return;
+          }
+          
+          // Check end handle click
+          const endDist = Math.sqrt((mx - endHandleX) ** 2 + (my - endHandleY) ** 2);
+          if (endDist < 15) {
+            dragEndTime = goal;
+            isDragging = true;
+            canvas.style.cursor = 'ew-resize';
+            return;
+          }
         }
       }
       
@@ -2161,6 +2427,16 @@
       // Get latest rings
       for (const ring of rings) {
         if (Math.abs(dist - ring.radius) < 15) {
+          // Calculate time from click position (angle to hour)
+          const angle = Math.atan2(y - centerY, x - centerX);
+          let hour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+          let startHour = Math.floor(hour);
+          let startMinute = Math.floor((hour - startHour) * 60);
+          let startTime = String(startHour).padStart(2, '0') + ':' + String(startMinute).padStart(2, '0');
+          // Default end time is +1 hour
+          let endHour = (startHour + 1) % 24;
+          let endTime = String(endHour).padStart(2, '0') + ':' + String(startMinute).padStart(2, '0');
+          
           // Check if this ring already has any goal
           const ringHasGoal = goals.some(g => 
             g.status === 'active' && g.ring === ring.name
@@ -2168,7 +2444,7 @@
           
           if (!ringHasGoal) {
             // Ring is empty - add goal here
-            openModal(ring.name);
+            openModal(ring.name, startTime, endTime);
           } else {
             // Ring has goal - find first empty ring
             const emptyRing = rings.find(r => {
@@ -2176,12 +2452,12 @@
               return !hasGoal;
             });
             if (emptyRing) {
-              openModal(emptyRing.name);
+              openModal(emptyRing.name, startTime, endTime);
             } else {
               // All rings have goals - use next ring
               const ringIndex = rings.findIndex(r => r.name === ring.name);
               const nextRing = rings[(ringIndex + 1) % rings.length];
-              openModal(nextRing.name);
+              openModal(nextRing.name, startTime, endTime);
             }
           }
           return;
