@@ -20,13 +20,14 @@
     }
     
     .app {
-      display: flex;
       width: 100%;
       height: 100vh;
+      position: relative;
     }
     
     .saturn-container {
-      flex: 1;
+      width: 100%;
+      height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -38,18 +39,52 @@
       height: 100%;
     }
     
+    .sidebar-reveal {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      background: #1a1a20;
+      border: 1px solid #333;
+      color: #888;
+      padding: 8px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      z-index: 100;
+      font-size: 12px;
+      display: none;
+    }
+    
+    .sidebar-reveal:hover {
+      border-color: #d4af37;
+      color: #d4af37;
+    }
+    
+    .sidebar.collapsed ~ .sidebar-reveal {
+      display: block;
+    }
+    
     .sidebar {
+      position: absolute;
+      right: 0;
+      top: 0;
       width: 320px;
       height: 100%;
       background: #0e0e12;
       border-left: 1px solid #222;
       display: flex;
       flex-direction: column;
+      transition: right 0.2s ease, opacity 0.2s ease;
+      z-index: 50;
+    }
+    
+    .sidebar.collapsed {
+      right: -320px;
     }
     
     .sidebar-header {
       padding: 20px;
       border-bottom: 1px solid #222;
+      flex-shrink: 0;
     }
     
     .logo {
@@ -90,6 +125,33 @@
     }
     
     .week-nav span {
+      font-size: 11px;
+      color: #666;
+    }
+    
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    
+    .month-nav button {
+      background: none;
+      border: 1px solid #333;
+      color: #888;
+      padding: 4px 8px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    
+    .month-nav button:hover {
+      border-color: #d4af37;
+      color: #d4af37;
+    }
+    
+    .month-nav span {
       font-size: 11px;
       color: #666;
     }
@@ -288,6 +350,10 @@
       border-top: 1px solid #222;
     }
     
+    .undo-bar {
+      margin-bottom: 12px;
+    }
+    
     .sidebar-footer .hint {
       font-size: 11px;
       color: #444;
@@ -411,14 +477,22 @@
       <canvas id="saturnCanvas"></canvas>
     </div>
     
-    <aside class="sidebar">
+    <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <h1 class="logo">Saturn</h1>
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <h1 class="logo">Saturn</h1>
+          <button onclick="toggleSidebar()" title="Hide sidebar" id="sidebarToggle" style="background: none; border: none; color: #666; cursor: pointer; font-size: 16px; padding: 4px 8px;">&#8250;&#8250;</button>
+        </div>
         <div class="view-indicator" id="viewIndicator">Year View</div>
         <div class="week-nav" id="weekNav" style="display: none;">
           <button onclick="prevWeek()">&#9664;</button>
           <span id="weekLabel"></span>
           <button onclick="nextWeek()">&#9654;</button>
+        </div>
+        <div class="month-nav" id="monthNav" style="display: none;">
+          <button onclick="prevMonth()">&#9664;</button>
+          <span id="monthLabel"></span>
+          <button onclick="nextMonth()">&#9654;</button>
         </div>
       </div>
       
@@ -432,6 +506,9 @@
       </div>
       
       <div class="sidebar-footer">
+        <div class="undo-bar">
+          <button id="undoBtn" onclick="undo()" style="background: #333; color: #aaa; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 12px;">↶ Undo</button>
+        </div>
         <p class="hint">Click on a ring to add a goal</p>
         <div class="zoom-control">
           <label>Zoom: <span id="zoomValue">80%</span></label>
@@ -439,6 +516,8 @@
         </div>
       </div>
     </aside>
+    
+    <button class="sidebar-reveal" onclick="toggleSidebar()" title="Show sidebar">&#8249;&#8249; Menu</button>
   </div>
   
     <div class="modal-overlay" id="modal" style="display: none;">
@@ -463,7 +542,7 @@
             </div>
           </div>
         </div>
-        <div style="margin-top: 12px;">
+        <div id="deadlineInput" style="margin-top: 12px;">
           <label style="font-size: 12px; color: #888; display: block; margin-bottom: 6px;" id="deadlineLabel">Deadline (optional)</label>
           <input type="date" name="deadline" id="goalDeadline" style="width: 100%; padding: 10px; background: #0a0a0c; border: 1px solid #333; border-radius: 6px; color: #e0e0e0; font-size: 14px;" />
         </div>
@@ -588,6 +667,7 @@
         notes: '',
         view: calendarView
       };
+      saveToHistory();
       goals.push(newGoal);
       saveGoals();
       renderGoals();
@@ -638,23 +718,40 @@
         const notesInput = document.getElementById('edit-notes-' + id).value;
         if (newTitle) {
           goal.title = newTitle;
-          if (newStart) {
-            const startDate = new Date(newStart);
-            const toweek = new Date();
-            toweek.setHours(23, 59, 59, 999);
-            // Clamp to toweek if in future
-            if (startDate > toweek) {
-              goal.createdAt = toweek.toISOString();
-              goal.orbitPosition = dateToOrbitPosition(toweek);
-            } else {
-              goal.createdAt = newStart + 'T00:00:00.000Z';
-              goal.orbitPosition = dateToOrbitPosition(newStart);
+          
+          if (goal.view === 'week') {
+            // Week view: edit time only, keep same date
+            if (newStart && goal.createdAt) {
+              const [hours, minutes] = newStart.split(':').map(Number);
+              const startDate = new Date(goal.createdAt);
+              startDate.setHours(hours, minutes, 0, 0);
+              goal.createdAt = startDate.toISOString();
+            }
+            if (deadlineInput && goal.deadline) {
+              const [hours, minutes] = deadlineInput.split(':').map(Number);
+              const endDate = new Date(goal.deadline);
+              endDate.setHours(hours, minutes, 0, 0);
+              goal.deadline = endDate.toISOString();
+            }
+          } else {
+            // Year/month view: edit date
+            if (newStart) {
+              const startDate = new Date(newStart);
+              const toweek = new Date();
+              toweek.setHours(23, 59, 59, 999);
+              if (startDate > toweek) {
+                goal.createdAt = toweek.toISOString();
+                goal.orbitPosition = dateToOrbitPosition(toweek);
+              } else {
+                goal.createdAt = newStart + 'T00:00:00.000Z';
+                goal.orbitPosition = dateToOrbitPosition(newStart);
+              }
+            }
+            if (deadlineInput) {
+              goal.deadline = deadlineInput;
             }
           }
-          // Only update deadline if a new value is provided
-          if (deadlineInput) {
-            goal.deadline = deadlineInput;
-          }
+          
           goal.notes = notesInput || '';
           saveGoals();
           renderGoals();
@@ -710,6 +807,11 @@
     }
     let currentWeekStart = getWeekStart(new Date());
     
+    // Month navigation
+    let currentMonthStart = new Date();
+    currentMonthStart.setDate(1);
+    currentMonthStart.setHours(0, 0, 0, 0);
+    
     function prevWeek() {
       currentWeekStart.setDate(currentWeekStart.getDate() - 7);
       currentWeekStart = new Date(currentWeekStart);
@@ -724,12 +826,30 @@
       updateViewIndicator();
     }
     
+    function prevMonth() {
+      currentMonthStart.setMonth(currentMonthStart.getMonth() - 1);
+      currentMonthStart = new Date(currentMonthStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
+    function nextMonth() {
+      currentMonthStart.setMonth(currentMonthStart.getMonth() + 1);
+      currentMonthStart = new Date(currentMonthStart);
+      renderGoals();
+      updateViewIndicator();
+    }
+    
     function getWeekLabel() {
       const endDate = new Date(currentWeekStart);
       endDate.setDate(endDate.getDate() + 6);
       const startStr = currentWeekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const endStr = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
       return startStr + ' - ' + endStr;
+    }
+    
+    function getMonthLabel() {
+      return currentMonthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
     }
     
     function isGoalInCurrentWeek(goal) {
@@ -742,11 +862,25 @@
       return goalDate >= weekStart && goalDate <= weekEnd;
     }
     
+    function isGoalInCurrentMonth(goal) {
+      if (!goal.createdAt) return false;
+      const goalDate = new Date(goal.createdAt);
+      const monthStart = new Date(currentMonthStart);
+      const monthEnd = new Date(currentMonthStart);
+      monthEnd.setMonth(monthEnd.getMonth() + 1);
+      monthEnd.setDate(0);
+      monthEnd.setHours(23, 59, 59, 999);
+      return goalDate >= monthStart && goalDate <= monthEnd;
+    }
+    
     function getGoalsForCurrentView() {
       return goals.filter(g => {
         if (g.status !== 'active') return false;
         if (calendarView === 'week') {
           return g.view === 'week' && isGoalInCurrentWeek(g);
+        }
+        if (calendarView === 'month') {
+          return g.view === 'month' && isGoalInCurrentMonth(g);
         }
         return (g.view || 'year') === calendarView;
       });
@@ -846,8 +980,8 @@
         // Draw current date indicator
         drawCurrentDate();
         
-        // Draw creation dates as stars (behind moons) - only for current view
-        getGoalsForCurrentView().filter(g => g.id !== (dragGoal && dragGoal.id)).forEach(moon => {
+        // Draw creation dates as stars (behind moons) - only for year/month views (not week view)
+        getGoalsForCurrentView().filter(g => g.id !== (dragGoal && dragGoal.id) && g.view !== 'week').forEach(moon => {
           try {
             drawCreationDate(moon);
           } catch (e) {
@@ -996,7 +1130,7 @@
       ctx.lineWidth = lineWidth;
       ctx.stroke();
       
-      // Tick marks - 24 divisions for week view, 12 for others
+      // Tick marks - 24 divisions for week view (hours), 12 for others
       const tickCount = calendarView === 'week' ? 24 : 12;
       for (let i = 0; i < tickCount; i++) {
         const angle = (i / tickCount) * Math.PI * 2 - Math.PI / 2;
@@ -1010,6 +1144,24 @@
         ctx.lineWidth = isToday ? 1.5 : 1;
         ctx.stroke();
       }
+      
+      // Half-hour tick marks for week view (smaller)
+      if (calendarView === 'week') {
+        const halfHourCount = 48; // 48 half-hours in a day
+        for (let i = 0; i < halfHourCount; i++) {
+          if (i % 2 === 0) continue; // Skip full hours (already drawn)
+          const angle = (i / halfHourCount) * Math.PI * 2 - Math.PI / 2;
+          const innerR = ring.radius - 3;
+          const outerR = ring.radius + 3;
+          
+          ctx.beginPath();
+          ctx.moveTo(centerX + Math.cos(angle) * innerR, centerY + Math.sin(angle) * innerR);
+          ctx.lineTo(centerX + Math.cos(angle) * outerR, centerY + Math.sin(angle) * outerR);
+          ctx.strokeStyle = hexToRgba(ringColor, isToday ? 0.3 : (isPast ? 0.08 : 0.15));
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
     }
     
     let hoveredMoon = null;
@@ -1022,6 +1174,33 @@
     let isDragging = false;
     let hadDragged = false;
     let dragStartPos = null;
+    
+    // Undo history
+    const MAX_HISTORY = 50;
+    let undoStack = [];
+    
+    function saveToHistory() {
+      undoStack.push(JSON.stringify(goals));
+      if (undoStack.length > MAX_HISTORY) {
+        undoStack.shift();
+      }
+    }
+    
+    function undo() {
+      if (undoStack.length > 0) {
+        goals = JSON.parse(undoStack.pop());
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+        renderGoals();
+      }
+    }
+    
+    // Keyboard shortcut for undo
+    document.addEventListener('keydown', function(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        e.preventDefault();
+        undo();
+      }
+    });
     
     // Color cycling for new goals (ROYGBIV + pastel R)
     const cycleColors = ['#ff4444', '#ff8844', '#dddd44', '#44aa44', '#4488ff', '#6644ff', '#ff88ff', '#ffaaaa'];
@@ -1043,21 +1222,27 @@
       
       // Calculate angle based on calendar view
       let angle;
+      let displayDate = now;
+      
       if (calendarView === 'week') {
         // Hourly position for week view - 24 hours around the circle
         const hours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
         const hourPos = hours / 24;
         angle = hourPos * Math.PI * 2 - Math.PI / 2;
+        displayDate = now;
       } else if (calendarView === 'month') {
-        // Monthly position - points to current week in the month
-        const weekOfMonth = now.getDate();
-        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        // Monthly position - use 15th of displayed month
+        displayDate = new Date(currentMonthStart);
+        displayDate.setDate(15); // Middle of the month
+        const weekOfMonth = displayDate.getDate();
+        const weeksInMonth = new Date(displayDate.getFullYear(), displayDate.getMonth() + 1, 0).getDate();
         const weekPos = (weekOfMonth - 1) / weeksInMonth;
         angle = weekPos * Math.PI * 2 - Math.PI / 2;
       } else {
         // Daily position for year view
         const currentOrbit = dateToOrbitPosition(now);
         angle = currentOrbit * Math.PI * 2 - Math.PI / 2;
+        displayDate = now;
       }
       
       // Draw line from center through all rings extending past outer ring
@@ -1350,8 +1535,8 @@
       ctx.stroke();
       ctx.globalAlpha = 1;
       
-      // Draw deadline moon (outline at deadline position)
-      if (deadlineAngle !== null) {
+      // Draw deadline star (only for year/month views, not week view events)
+      if (deadlineAngle !== null && moon.view !== 'week') {
         const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
         const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
         
@@ -1454,8 +1639,9 @@
           ctx.fillText(months[i], x, y);
         }
       } else if (calendarView === 'month') {
-        // Draw week numbers around the outer ring
-        const weeksInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        // Draw week numbers around the outer ring for displayed month
+        const displayMonthDate = new Date(currentMonthStart.getFullYear(), currentMonthStart.getMonth() + 1, 0);
+        const weeksInMonth = displayMonthDate.getDate();
         const gold = '#d4af37';
         const faint = 'rgba(212, 175, 55, 0.4)';
         ctx.fillStyle = gold;
@@ -1465,8 +1651,8 @@
           const x = centerX + Math.cos(angle) * labelRadius;
           const y = centerY + Math.sin(angle) * labelRadius;
           
-          // Highlight current week
-          if (i + 1 === now.getDate()) {
+          // Highlight middle of month (15th)
+          if (i >= 12 && i <= 18) {
             ctx.fillStyle = gold;
             ctx.font = 'bold 9pt Segoe UI, sans-serif';
           } else {
@@ -1567,6 +1753,12 @@
       const yearStr = now.getFullYear().toString();
       const monthName = now.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
       
+      // For month view, use the displayed month
+      const displayMonth = calendarView === 'month' ? currentMonthStart.getMonth() : now.getMonth();
+      const displayYear = calendarView === 'month' ? currentMonthStart.getFullYear() : now.getFullYear();
+      const displayDateStr = calendarView === 'month' ? '15' : weekStr;
+      const displayMonthName = new Date(displayYear, displayMonth).toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+      
       const gold = '#d4af37';
       const gray = '#666';
       
@@ -1584,10 +1776,10 @@
       } else if (calendarView === 'month') {
         // Month view: DD above MM/YYYY - highlight MM/YYYY
         ctx.fillStyle = gray;
-        ctx.fillText(weekStr, centerX, centerY - 8);
+        ctx.fillText(displayDateStr, centerX, centerY - 8);
         ctx.font = 'bold 10pt Segoe UI, sans-serif';
         ctx.fillStyle = gold;
-        ctx.fillText(monthName + ' ' + yearStr, centerX, centerY + 8);
+        ctx.fillText(displayMonthName + ' ' + displayYear, centerX, centerY + 8);
       } else {
         // Day view: HH:MM above DD/MM/YYYY - highlight DD/MM/YYYY
         const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
@@ -1670,7 +1862,19 @@
           return;
         }
         
-        list.innerHTML = activeGoals.map(goal => `
+        list.innerHTML = activeGoals.map(goal => {
+          const isWeekView = goal.view === 'week';
+          const timeFormat = (dateStr) => {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          };
+          const dateFormat = (dateStr) => {
+            if (!dateStr) return '';
+            return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+          };
+          
+          return `
           <div class="goal-card" id="goal-card-${goal.id}">
             <div class="goal-header">
               <span class="goal-ring ${goal.ring}">${getRingLabel(goal.ring)}</span>
@@ -1683,23 +1887,45 @@
             </div>
             <div id="goal-view-${goal.id}">
               <h3 class="goal-title">${escapeHtml(goal.title)}</h3>
-              ${goal.createdAt ? `<div class="goal-created">📅 Created: ${new Date(goal.createdAt).toLocaleDateString()}</div>` : ''}
-              ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${new Date(goal.deadline).toLocaleDateString()}</div>` : ''}
+              ${isWeekView ? `
+                <div class="goal-time">🕐 ${timeFormat(goal.createdAt)} - ${timeFormat(goal.deadline)}</div>
+                ${goal.notes ? `<div class="goal-notes" style="font-size: 10px; color: #666; margin-top: 4px;">${escapeHtml(goal.notes.substring(0, 50))}${goal.notes.length > 50 ? '...' : ''}</div>` : ''}
+              ` : `
+                ${goal.createdAt ? `<div class="goal-created">📅 Created: ${dateFormat(goal.createdAt)}</div>` : ''}
+                ${goal.deadline ? `<div class="goal-deadline">⏰ Due: ${dateFormat(goal.deadline)}</div>` : ''}
+              `}
             </div>
             <div id="goal-edit-${goal.id}" style="display: none;">
               <input type="text" class="edit-title" id="edit-title-${goal.id}" value="${escapeHtml(goal.title)}" />
-              <div style="margin-top: 8px;">
-                <label style="font-size: 11px; color: #666;">Start:</label>
-                <input type="date" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? goal.createdAt.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
-              </div>
-              <div style="margin-top: 8px;">
-                <label style="font-size: 11px; color: #666;">Deadline:</label>
-                <input type="date" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline || ''}" />
-              </div>
-              <div style="margin-top: 8px;">
-                <label style="font-size: 11px; color: #666;">Notes:</label>
-                <textarea class="edit-notes" id="edit-notes-${goal.id}" placeholder="Add notes..." style="width: 100%; padding: 6px; background: #151518; border: 1px solid #333; border-radius: 4px; color: #e0e0e0; font-size: 12px; resize: vertical; min-height: 60px;">${goal.notes || ''}</textarea>
-              </div>
+              ${isWeekView ? `
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                  <div style="flex: 1;">
+                    <label style="font-size: 11px; color: #666;">Start Time:</label>
+                    <input type="time" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? new Date(goal.createdAt).toTimeString().slice(0,5) : '09:00'}" />
+                  </div>
+                  <div style="flex: 1;">
+                    <label style="font-size: 11px; color: #666;">End Time:</label>
+                    <input type="time" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline ? new Date(goal.deadline).toTimeString().slice(0,5) : '10:00'}" />
+                  </div>
+                </div>
+                <div style="margin-top: 8px;">
+                  <label style="font-size: 11px; color: #666;">Notes:</label>
+                  <textarea class="edit-notes" id="edit-notes-${goal.id}" placeholder="Add notes..." style="width: 100%; padding: 6px; background: #151518; border: 1px solid #333; border-radius: 4px; color: #e0e0e0; font-size: 12px; resize: vertical; min-height: 60px;">${goal.notes || ''}</textarea>
+                </div>
+              ` : `
+                <div style="margin-top: 8px;">
+                  <label style="font-size: 11px; color: #666;">Start:</label>
+                  <input type="date" class="edit-start" id="edit-start-${goal.id}" value="${goal.createdAt ? goal.createdAt.split('T')[0] : ''}" max="${new Date().toISOString().split('T')[0]}" />
+                </div>
+                <div style="margin-top: 8px;">
+                  <label style="font-size: 11px; color: #666;">Deadline:</label>
+                  <input type="date" class="edit-deadline" id="edit-deadline-${goal.id}" value="${goal.deadline || ''}" />
+                </div>
+                <div style="margin-top: 8px;">
+                  <label style="font-size: 11px; color: #666;">Notes:</label>
+                  <textarea class="edit-notes" id="edit-notes-${goal.id}" placeholder="Add notes..." style="width: 100%; padding: 6px; background: #151518; border: 1px solid #333; border-radius: 4px; color: #e0e0e0; font-size: 12px; resize: vertical; min-height: 60px;">${goal.notes || ''}</textarea>
+                </div>
+              `}
               <div class="edit-actions">
                 <button class="save-btn" onclick="saveEditGoal('${goal.id}')">Save</button>
                 <button class="cancel-btn" onclick="cancelEditGoal('${goal.id}')">Cancel</button>
@@ -1718,7 +1944,7 @@
               </div>
             </div>
           </div>
-        `).join('');
+        `}).join('');
       } else {
         if (completedGoals.length === 0) {
           list.innerHTML = `
@@ -1756,7 +1982,7 @@
       if (calendarView === 'week') {
         document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' (day)';
         document.getElementById('weekTimeInputs').style.display = 'block';
-        document.getElementById('deadlineLabel').textContent = 'End Time';
+        document.getElementById('deadlineInput').style.display = 'none';
         
         // Check for overlapping events and adjust end time if needed
         if (startTime && endTime) {
@@ -1804,6 +2030,7 @@
       } else {
         document.getElementById('modalRingInfo').textContent = 'Adding to: ' + ring + ' ring';
         document.getElementById('weekTimeInputs').style.display = 'none';
+        document.getElementById('deadlineInput').style.display = 'block';
         document.getElementById('deadlineLabel').textContent = 'Deadline (optional)';
       }
       
@@ -1911,20 +2138,31 @@
       // Handle start time handle dragging in week view
       if (dragStartTime) {
         hadDragged = true;
+        
+        // Save state for undo before making changes
+        saveToHistory();
+        
         const angle = Math.atan2(my - centerY, mx - centerX);
         let newHour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+        
+        // Snap to hour/half-hour ticks
+        const snapThreshold = 0.25;
+        const nearestHalfHour = Math.round(newHour * 2) / 2;
+        if (Math.abs(newHour - nearestHalfHour) < snapThreshold) {
+          newHour = nearestHalfHour;
+        }
         
         const goal = goals.find(g => g.id === dragStartTime.id);
         if (goal && goal.createdAt && goal.deadline) {
           // Get this goal's end time
           const endHour = new Date(goal.deadline).getHours() + new Date(goal.deadline).getMinutes() / 60;
           
-          // Check collision with own end handle (minimum 15 min duration)
+          // Minimum 15 min duration from own end
           if (newHour >= endHour - 0.25) {
             newHour = endHour - 0.25;
           }
           
-          // Check collision with other events on same ring
+          // Check collision with other events on same ring - PREVENT overlap
           const ring = rings.find(r => r.name === goal.ring);
           if (ring) {
             const otherGoals = goals.filter(g => 
@@ -1940,9 +2178,13 @@
               const otherStart = new Date(other.createdAt).getHours() + new Date(other.createdAt).getMinutes() / 60;
               const otherEnd = new Date(other.deadline).getHours() + new Date(other.deadline).getMinutes() / 60;
               
-              // Stop at other event's start (with buffer)
-              if (newHour > otherStart - 0.25) {
+              // Prevent overlap - don't let start go past other's start
+              if (newHour >= otherStart - 0.25 && newHour <= otherStart) {
                 newHour = otherStart - 0.25;
+              }
+              // Snap to other's end time if close enough
+              if (Math.abs(newHour - otherEnd) < snapThreshold) {
+                newHour = otherEnd;
               }
             }
           }
@@ -1963,20 +2205,31 @@
       // Handle end time handle dragging in week view
       if (dragEndTime) {
         hadDragged = true;
+        
+        // Save state for undo before making changes
+        saveToHistory();
+        
         const angle = Math.atan2(my - centerY, mx - centerX);
         let newHour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+        
+        // Snap to hour/half-hour ticks
+        const snapThreshold = 0.25;
+        const nearestHalfHour = Math.round(newHour * 2) / 2;
+        if (Math.abs(newHour - nearestHalfHour) < snapThreshold) {
+          newHour = nearestHalfHour;
+        }
         
         const goal = goals.find(g => g.id === dragEndTime.id);
         if (goal && goal.createdAt && goal.deadline) {
           // Get this goal's start time
           const startHour = new Date(goal.createdAt).getHours() + new Date(goal.createdAt).getMinutes() / 60;
           
-          // Check collision with own start handle (minimum 15 min duration)
+          // Minimum 15 min duration from own start
           if (newHour <= startHour + 0.25) {
             newHour = startHour + 0.25;
           }
           
-          // Check collision with other events on same ring
+          // Check collision with other events on same ring - PREVENT overlap
           const ring = rings.find(r => r.name === goal.ring);
           if (ring) {
             const otherGoals = goals.filter(g => 
@@ -1992,9 +2245,13 @@
               const otherStart = new Date(other.createdAt).getHours() + new Date(other.createdAt).getMinutes() / 60;
               const otherEnd = new Date(other.deadline).getHours() + new Date(other.deadline).getMinutes() / 60;
               
-              // Stop at other event's end (with buffer)
-              if (newHour < otherEnd + 0.25) {
+              // Prevent overlap - don't let end go before other's end
+              if (newHour <= otherEnd + 0.25 && newHour >= otherEnd) {
                 newHour = otherEnd + 0.25;
+              }
+              // Snap to other's start time if close enough
+              if (Math.abs(newHour - otherStart) < snapThreshold) {
+                newHour = otherStart;
               }
             }
           }
@@ -2026,28 +2283,30 @@
         return;
       }
       
-      // Check for deadline hover first - only for current view
+      // Check for deadline hover first - only for current view (not week view)
       const currentRings = rings;
       let overDeadline = null;
-      for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
-        const ring = currentRings.find(r => r.name === goal.ring);
-        if (!ring) continue;
-        
-        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
-        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
-        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
-        
-        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
-        if (dist < 20) {
-          overDeadline = goal;
-          break;
+      if (calendarView !== 'week') {
+        for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
+          const ring = currentRings.find(r => r.name === goal.ring);
+          if (!ring) continue;
+          
+          const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+          const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+          const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+          
+          const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+          if (dist < 20) {
+            overDeadline = goal;
+            break;
+          }
         }
-      }
-      
-      if (overDeadline) {
-        tooltip = { show: true, x: mx, y: my, title: 'Drag to change deadline', color: overDeadline.color || ringColors[overDeadline.ring] };
-        canvas.style.cursor = 'ew-resize';
-        return;
+        
+        if (overDeadline) {
+          tooltip = { show: true, x: mx, y: my, title: 'Drag to change deadline', color: overDeadline.color || ringColors[overDeadline.ring] };
+          canvas.style.cursor = 'ew-resize';
+          return;
+        }
       }
       
       // Check for start/end handle hover in week view
@@ -2286,21 +2545,23 @@
       
       const currentRings = rings;
       
-      // Check for deadline drag - only for current view
-      for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
-        const ring = currentRings.find(r => r.name === goal.ring);
-        if (!ring) continue;
-        
-        const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
-        const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
-        const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
-        
-        const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
-        if (dist < 20) {
-          dragDeadline = goal;
-          isDragging = true;
-          canvas.style.cursor = 'ew-resize';
-          return;
+      // Check for deadline drag - only for current view (not week view)
+      if (calendarView !== 'week') {
+        for (const goal of getGoalsForCurrentView().filter(g => g.deadline)) {
+          const ring = currentRings.find(r => r.name === goal.ring);
+          if (!ring) continue;
+          
+          const deadlineAngle = dateToOrbitPosition(goal.deadline) * Math.PI * 2 - Math.PI / 2;
+          const dx = centerX + Math.cos(deadlineAngle) * ring.radius;
+          const dy = centerY + Math.sin(deadlineAngle) * ring.radius;
+          
+          const dist = Math.sqrt((mx - dx) ** 2 + (my - dy) ** 2);
+          if (dist < 20) {
+            dragDeadline = goal;
+            isDragging = true;
+            canvas.style.cursor = 'ew-resize';
+            return;
+          }
         }
       }
       
@@ -2430,40 +2691,69 @@
           // Calculate time from click position (angle to hour)
           const angle = Math.atan2(y - centerY, x - centerX);
           let hour = ((angle + Math.PI / 2) / (Math.PI * 2) * 24 + 24) % 24;
+          
+          // Round up to nearest 30 minutes (round to next hour or :30)
+          let startMinutes = Math.floor((hour - Math.floor(hour)) * 60);
           let startHour = Math.floor(hour);
-          let startMinute = Math.floor((hour - startHour) * 60);
-          let startTime = String(startHour).padStart(2, '0') + ':' + String(startMinute).padStart(2, '0');
+          if (startMinutes > 0 && startMinutes <= 30) {
+            startMinutes = 30;
+          } else if (startMinutes > 30) {
+            startMinutes = 0;
+            startHour = (startHour + 1) % 24;
+          }
+          
+          let startTime = String(startHour).padStart(2, '0') + ':' + String(startMinutes).padStart(2, '0');
           // Default end time is +1 hour
           let endHour = (startHour + 1) % 24;
-          let endTime = String(endHour).padStart(2, '0') + ':' + String(startMinute).padStart(2, '0');
+          let endMinutes = startMinutes;
+          let endTime = String(endHour).padStart(2, '0') + ':' + String(endMinutes).padStart(2, '0');
           
-          // Check if this ring already has any goal
-          const ringHasGoal = goals.some(g => 
-            g.status === 'active' && g.ring === ring.name
-          );
-          
-          if (!ringHasGoal) {
-            // Ring is empty - add goal here
+          // In week view, always create event on the clicked ring (multiple events per day allowed)
+          // In other views, check if ring already has a goal
+          if (calendarView === 'week') {
             openModal(ring.name, startTime, endTime);
           } else {
-            // Ring has goal - find first empty ring
-            const emptyRing = rings.find(r => {
-              const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
-              return !hasGoal;
-            });
-            if (emptyRing) {
-              openModal(emptyRing.name, startTime, endTime);
+            // Check if this ring already has any goal
+            const ringHasGoal = goals.some(g => 
+              g.status === 'active' && g.ring === ring.name
+            );
+            
+            if (!ringHasGoal) {
+              // Ring is empty - add goal here
+              openModal(ring.name, startTime, endTime);
             } else {
-              // All rings have goals - use next ring
-              const ringIndex = rings.findIndex(r => r.name === ring.name);
-              const nextRing = rings[(ringIndex + 1) % rings.length];
-              openModal(nextRing.name, startTime, endTime);
+              // Ring has goal - find first empty ring
+              const emptyRing = rings.find(r => {
+                const hasGoal = goals.some(g => g.status === 'active' && g.ring === r.name);
+                return !hasGoal;
+              });
+              if (emptyRing) {
+                openModal(emptyRing.name, startTime, endTime);
+              } else {
+                // All rings have goals - use next ring
+                const ringIndex = rings.findIndex(r => r.name === ring.name);
+                const nextRing = rings[(ringIndex + 1) % rings.length];
+                openModal(nextRing.name, startTime, endTime);
+              }
             }
           }
           return;
         }
       }
     };
+    
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const toggleBtn = document.getElementById('sidebarToggle');
+      sidebar.classList.toggle('collapsed');
+      if (sidebar.classList.contains('collapsed')) {
+        toggleBtn.innerHTML = '&#8249;&#8249;';
+        toggleBtn.title = 'Show sidebar';
+      } else {
+        toggleBtn.innerHTML = '&#8250;&#8250;';
+        toggleBtn.title = 'Hide sidebar';
+      }
+    }
     
     function updateViewIndicator() {
       const viewLabels = { year: 'Year View', month: 'Month View', week: 'Week View' };
@@ -2476,6 +2766,15 @@
         document.getElementById('weekLabel').textContent = getWeekLabel();
       } else {
         weekNav.style.display = 'none';
+      }
+      
+      // Show/hide month navigation
+      const monthNav = document.getElementById('monthNav');
+      if (calendarView === 'month') {
+        monthNav.style.display = 'flex';
+        document.getElementById('monthLabel').textContent = getMonthLabel();
+      } else {
+        monthNav.style.display = 'none';
       }
       
       // Refresh rings for new view
